@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Framed player</title>
-<meta name="claude:search" content="A YouTube video player that sits inside a frame the owner controls. The video keeps the size the viewer sets, in a window or full screen, and the space around it is either a plain colour or text, images and links the owner has approved. A dark player bar sets size, shape, position and full screen.">
+<meta name="claude:search" content="A YouTube video player that sits inside a frame the owner controls. The video keeps the size the viewer sets, in a window or full screen, and the space around it is either a plain colour or text, images and links the owner has approved. A dark player bar sets speed, size, shape, position and full screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -81,6 +81,7 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 #bar button,#bar select,#bar input{background:#24292e;border:1px solid #3a4147;border-radius:8px;min-height:44px}
 #bar select,#bar input{padding:0 10px}
 #bar button{padding:0 14px}
+#speed{min-width:96px}
 #play{min-width:84px;background:var(--acc)!important;border-color:var(--acc)!important;color:#fff;font-weight:600}
 .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #smaller,#bigger{width:44px;padding:0!important;font-size:20px}
@@ -144,6 +145,7 @@ code{overflow-wrap:anywhere}
     <div id="hot"></div>
     <div id="bar">
       <button id="play" disabled title="Play or pause (Space)">Play</button>
+      <select id="speed" disabled aria-label="Playback speed" title="Speed (&lt; slower, &gt; faster)"><option value="1">Normal</option></select>
       <div id="pick"></div>
       <div class="grp" role="group" aria-label="Video size">
         <button id="smaller" aria-label="Smaller" title="Smaller (−)">−</button>
@@ -226,7 +228,8 @@ const locked = !!FILE.locked;
 let S = locked ? FILE : merge(FILE, store.get('fp.setup', null));
 
 const ASPECTS = { '16:9': 16 / 9, '4:3': 4 / 3, '21:9': 21 / 9, '1:1': 1, '9:16': 9 / 16 };
-const V = { width: 960, aspect: '16:9', pos: 'mc', video: null, ...store.get('fp.view', {}) };
+const V = { width: 960, aspect: '16:9', pos: 'mc', video: null, speed: 1, ...store.get('fp.view', {}) };
+if (!(+V.speed > 0)) V.speed = 1;
 if (!ASPECTS[V.aspect]) V.aspect = '16:9';
 if (!/^[tmb][lcr]$/.test(V.pos)) V.pos = 'mc';
 
@@ -349,18 +352,52 @@ function setPlayBtn() {
 function showCover(label) { $('coverBtn').textContent = label; cover.hidden = false; }
 function hideCover() { clearTimeout(coverT); cover.hidden = true; }
 function onState(s) {
-  state = s; setPlayBtn(); clearTimeout(coverT);
+  state = s; setPlayBtn();
+  if (s === 1 && !speedApplied) { speedApplied = true; applySpeed(V.speed); } clearTimeout(coverT);
   if (s === 0 && S.coverOnEnd) showCover('Play again');
   else if (s === 2 && S.coverOnPause) coverT = setTimeout(() => { if (state === 2) showCover('Resume'); }, 350);
   else hideCover();
 }
+/* ---- Speed: the rates YouTube offers for this video ---- */
+let speedApplied = false;
+const speedLabel = r => r === 1 ? 'Normal' : r + '×';
+function rates() {
+  let r = [];
+  try { r = player.getAvailablePlaybackRates() || []; } catch (e) {}
+  return r.length ? r : [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+}
+function fillSpeeds() {
+  const sel = $('speed'); sel.textContent = '';
+  for (const r of rates()) { const o = el('option', '', speedLabel(r)); o.value = r; sel.append(o); }
+  sel.disabled = false;
+  applySpeed(V.speed);
+}
+function applySpeed(r) {
+  if (!player) return;
+  const list = rates();
+  const near = list.reduce((a, b) => Math.abs(b - r) < Math.abs(a - r) ? b : a, 1);
+  try { player.setPlaybackRate(near); } catch (e) {}
+  showSpeed(near);
+}
+function showSpeed(r) {
+  const sel = $('speed');
+  if (![...sel.options].some(o => +o.value === r)) { const o = el('option', '', speedLabel(r)); o.value = r; sel.append(o); }
+  sel.value = String(r);
+  V.speed = r; saveView();
+}
+function stepSpeed(dir) {
+  const list = rates(), i = list.indexOf(V.speed);
+  const next = list[Math.min(list.length - 1, Math.max(0, (i < 0 ? list.indexOf(1) : i) + dir))];
+  applySpeed(next); note('Speed: ' + speedLabel(next));
+}
+$('speed').onchange = e => applySpeed(+e.target.value);
 function attach(f) {
   try {
-    player = new YT.Player(f, { host: 'https://www.youtube-nocookie.com', events: { onReady: () => { clearTimeout(readyT); state = 5; setPlayBtn(); if ($('note').textContent === NO_LINK) $('note').textContent = ''; }, onStateChange: e => onState(e.data) } });
+    player = new YT.Player(f, { host: 'https://www.youtube-nocookie.com', events: { onReady: () => { clearTimeout(readyT); state = 5; setPlayBtn(); fillSpeeds(); if ($('note').textContent === NO_LINK) $('note').textContent = ''; }, onStateChange: e => onState(e.data), onPlaybackRateChange: e => showSpeed(e.data) } });
   } catch (e) { player = null; }
 }
 function mount(id) {
-  slot.textContent = ''; player = null; state = -1; hideCover(); setPlayBtn();
+  slot.textContent = ''; player = null; state = -1; speedApplied = false; hideCover(); setPlayBtn(); $('speed').disabled = true;
   if (!id) { slot.textContent = 'No video chosen.'; return; }
   const p = new URLSearchParams({ enablejsapi: '1', fs: '0', rel: '0', playsinline: '1', iv_load_policy: '3', modestbranding: '1' });
   if (/^https?:$/.test(location.protocol)) p.set('origin', location.origin);
@@ -437,6 +474,7 @@ document.addEventListener('keydown', e => {
   if (k === '+' || k === '=') grow(1.1);
   else if (k === '-' || k === '_') grow(1 / 1.1);
   else if (k === 'f' || k === 'F') toggleFull();
+  else if ((k === '<' || k === '>') && player) stepSpeed(k === '>' ? 1 : -1);
   else if ((k === ' ' || k === 'k') && player && !e.target.closest('button')) togglePlay();
   else if (k === 'Escape' && wrap.classList.contains('max')) setMax(false);
   else return;

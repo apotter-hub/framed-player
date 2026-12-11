@@ -20,4 +20,4 @@ YouTube will not play on a page opened straight from a file, so serve it from a 
 1. Open the page and press **Set up**. Choose a blank surround or approved content, and set the default video.
 2. Press **Copy**, paste the result over `FP_CONFIG` near the top of `index.html`, and set `locked: true`.
 
-Once locked, viewers get no Set up button. They can size, shape, position and full-screen the video, and choose only from your approved videos. The lock hides controls; it does not stop anyone from reading the page's source.
+Once locked, viewers get no Set up button. They can change the speed, size, shape, position and full screen, and choose only from your approved videos. The lock hides controls; it does not stop anyone from reading the page's source.
