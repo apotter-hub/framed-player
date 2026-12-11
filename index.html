@@ -340,7 +340,8 @@ function showCover(label) { $('coverBtn').textContent = label; cover.hidden = fa
 function hideCover() { clearTimeout(coverT); cover.hidden = true; }
 function onState(s) {
   state = s; setPlayBtn();
-  if (s === 1 && !speedApplied) { speedApplied = true; applySpeed(V.speed); } clearTimeout(coverT);
+  if (s === 1 && !speedApplied) { speedApplied = true; applySpeed(V.speed); }
+  if (s === 1 && !ccSynced) { ccSynced = true; if (V.cc) applyCc(true); } clearTimeout(coverT);
   if (s === 0 && S.coverOnEnd) showCover('Play again');
   else if (s === 2 && S.coverOnPause) coverT = setTimeout(() => { if (state === 2) showCover('Resume'); }, 350);
   else if (s === 3 && !cover.hidden) { /* a seek from the paused screen: stay covered */ }
@@ -408,15 +409,30 @@ function toggleMute() {
   V.muted = m; saveView(); showMute(m);
 }
 function showCc() { $('cc').setAttribute('aria-pressed', String(!!V.cc)); $('cc').title = V.cc ? 'Captions on (C)' : 'Captions off (C)'; }
-/* YouTube's player interface has no documented captions switch. These module calls are the widely used
-   undocumented ones; if they are missing, say so and point to YouTube's own CC button. */
+/* YouTube's player interface has no documented captions switch. These are the undocumented calls most often
+   reported to work: load the captions module and pick a caption language, under both names the module has had.
+   The module may exist only once playback has started, so the choice is applied again when the video plays. */
+const CC_LANG = String(navigator.language || 'en').slice(0, 2).toLowerCase() || 'en';
+let ccSynced = false;
+function applyCc(on) {
+  if (!player) return false;
+  let reached = false;
+  for (const m of ['captions', 'cc']) {
+    try {
+      if (on) { player.loadModule(m); player.setOption(m, 'track', { languageCode: CC_LANG }); }
+      else { player.setOption(m, 'track', {}); player.unloadModule(m); }
+      reached = true;
+    } catch (e) {}
+  }
+  return reached;
+}
 function toggleCc() {
   if (!player) return;
   const on = !V.cc;
-  try {
-    if (on) player.loadModule('captions'); else player.unloadModule('captions');
-  } catch (e) { note('Captions could not be switched from here. Use the CC button inside the video.'); return; }
+  if (!applyCc(on)) { note('Captions could not be switched from here. Use the CC button inside the video.'); return; }
   V.cc = on; saveView(); showCc();
+  if (on && state !== 1 && state !== 2 && state !== 3) { ccSynced = false; note('Captions will come on when the video starts.'); }
+  else ccSynced = true;
 }
 $('mute').onclick = toggleMute;
 $('cc').onclick = toggleCc;
@@ -448,7 +464,7 @@ function attach(f) {
   } catch (e) { player = null; }
 }
 function mount(id) {
-  slot.textContent = ''; player = null; state = -1; speedApplied = false; hideCover(); setPlayBtn(); $('speed').disabled = true; resetSeek();
+  slot.textContent = ''; player = null; state = -1; speedApplied = false; ccSynced = false; hideCover(); setPlayBtn(); $('speed').disabled = true; resetSeek();
   if (!id) { slot.textContent = 'No video chosen.'; return; }
   const p = new URLSearchParams({ enablejsapi: '1', fs: '0', rel: '0', playsinline: '1', iv_load_policy: '3', modestbranding: '1' });
   if (V.cc) p.set('cc_load_policy', '1');
