@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AaronTube</title>
-<meta name="claude:search" content="A YouTube video player that sits inside a frame the owner controls. The video fills the space it is given, in a window or full screen, and anything around it is a plain colour or text, images and links the owner has approved. A dark player bar has a scrubber with the time, speed, shape and full screen.">
+<meta name="claude:search" content="A YouTube video player that sits inside a frame the owner controls. The video fills the space it is given, in a window or full screen, and anything around it is a plain colour or text, images and links the owner has approved. A dark player bar has a scrubber with the time, speed, 30-second skips and full screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -157,9 +157,6 @@ code{overflow-wrap:anywhere}
       <button id="play" disabled title="Play or pause (Space)">Play</button>
       <select id="speed" disabled aria-label="Playback speed" title="Speed (&lt; slower, &gt; faster)"><option value="1">Normal</option></select>
       <div id="pick"></div>
-      <select id="aspect" aria-label="Shape">
-        <option value="16:9">16:9</option><option value="4:3">4:3</option><option value="21:9">21:9</option><option value="1:1">1:1</option><option value="9:16">9:16 vertical</option>
-      </select>
       <button id="fs" title="Full screen (F)">Full screen</button>
       <span id="note" role="status"></span>
       <div id="skips"><button id="back30" disabled aria-label="Back 30 seconds" title="Back 30 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">30</text></svg></button><button id="fwd30" disabled aria-label="Forward 30 seconds" title="Forward 30 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">30</text></svg></button></div>
@@ -228,7 +225,7 @@ let S = locked ? FILE : merge(FILE, store.get('fp.setup', null));
 const ASPECTS = { '16:9': 16 / 9, '4:3': 4 / 3, '21:9': 21 / 9, '1:1': 1, '9:16': 9 / 16 };
 const V = { width: 960, aspect: '16:9', pos: 'mc', video: null, speed: 1, ...store.get('fp.view', {}) };
 if (!(+V.speed > 0)) V.speed = 1;
-if (!ASPECTS[V.aspect]) V.aspect = '16:9';
+if (V.aspect !== '9:16') V.aspect = '16:9';
 
 const wrap = $('wrap'), stage = $('stage'), frame = $('frame'), slot = $('slot'), cover = $('cover');
 const R = { top: $('r-top'), left: $('r-left'), right: $('r-right'), bottom: $('r-bottom') };
@@ -236,13 +233,16 @@ const saveView = () => store.set('fp.view', V);
 let noteT;
 const note = t => { $('note').textContent = t; clearTimeout(noteT); noteT = setTimeout(() => { $('note').textContent = ''; }, 5000); };
 
-/* ---- Size: the video fills the space it is given, at its shape ---- */
+/* ---- Size: the video fills the space it is given, at its shape ----
+   YouTube's player does not report a video's shape, so it comes from the link:
+   a Shorts link is vertical (9:16), anything else 16:9. YouTube puts its own
+   black bars around a video whose shape differs from the frame. */
+const shapeOf = text => /\/shorts\//i.test(String(text || '')) ? '9:16' : '16:9';
+const linkFor = (id, shape) => shape === '9:16' ? 'https://youtube.com/shorts/' + id : 'https://youtu.be/' + id;
 function applyShape() {
   frame.style.setProperty('--ar', ASPECTS[V.aspect]);
-  $('aspect').value = V.aspect;
   saveView();
 }
-$('aspect').onchange = e => { V.aspect = e.target.value; applyShape(); };
 
 /* ---- Surround: blank, or only what the owner approved ---- */
 function inkFor(hex) {
@@ -305,6 +305,11 @@ function parseId(s) {
   } catch (e) { return null; }
 }
 function allowedIds() { return locked ? (S.approvedVideos.length ? S.approvedVideos.map(v => v.id) : [S.video]) : null; }
+function configShape(id) {
+  if (id === S.video && S.videoShape) return S.videoShape;
+  const v = S.approvedVideos.find(x => x.id === id);
+  return v && v.shape === '9:16' ? '9:16' : '16:9';
+}
 function currentId() {
   const a = allowedIds(), want = V.video || S.video;
   if (!a) return parseId(want) || parseId(S.video);
@@ -422,9 +427,9 @@ function mount(id) {
   if (apiReady) attach(f);
   clearTimeout(readyT);
   readyT = setTimeout(() => { if (state === -1) { clearTimeout(noteT); $('note').textContent = NO_LINK; } }, 10000);
-  if (!locked) { const vi = $('vid'); if (vi && document.activeElement !== vi) { vi.value = 'https://youtu.be/' + id; if ($('vclear')) $('vclear').hidden = false; } }
+  if (!locked) { const vi = $('vid'); if (vi && document.activeElement !== vi) { vi.value = linkFor(id, V.aspect); if ($('vclear')) $('vclear').hidden = false; } }
 }
-function load(id) { V.video = id; saveView(); mount(id); }
+function load(id, shape) { V.video = id; V.aspect = shape === '9:16' ? '9:16' : '16:9'; applyShape(); mount(id); }
 function togglePlay() {
   if (!player) return;
   if (state === 1 || state === 3) player.pauseVideo(); else player.playVideo();
@@ -445,7 +450,7 @@ function renderPicker() {
     const x = el('button', '', '×'); x.id = 'vclear'; x.type = 'button'; x.setAttribute('aria-label', 'Clear link'); x.title = 'Clear link';
     const b = el('button', '', 'Load');
     const sync = () => { x.hidden = !i.value; };
-    const go = () => { const id = parseId(i.value); if (id) { load(id); i.blur(); } else note('That is not a YouTube link or video ID.'); };
+    const go = () => { const id = parseId(i.value); if (id) { load(id, shapeOf(i.value)); i.blur(); } else note('That is not a YouTube link or video ID.'); };
     // Tap the box and the old link is selected, so pasting or typing replaces it.
     const selectAll = () => { try { i.setSelectionRange(0, i.value.length); } catch (e) { i.select(); } };
     let fresh = false;
@@ -474,7 +479,7 @@ function renderPicker() {
     const s = el('select'); s.id = 'vsel'; s.setAttribute('aria-label', 'Video');
     for (const v of S.approvedVideos) { const o = el('option', '', v.title || v.id); o.value = v.id; s.append(o); }
     s.value = currentId();
-    s.onchange = () => load(s.value);
+    s.onchange = () => load(s.value, configShape(s.value));
     box.append(s);
   }
 }
@@ -570,8 +575,8 @@ function renderItems() {
 function fillSetup() {
   $(S.surround.mode === 'content' ? 'mContent' : 'mBlank').checked = true;
   $('sur').value = /^#[\da-f]{6}$/i.test(S.surround.color) ? S.surround.color : '#000000';
-  $('defVid').value = S.video ? 'https://youtu.be/' + S.video : '';
-  $('appr').value = S.approvedVideos.map(v => 'https://youtu.be/' + v.id + (v.title ? ' | ' + v.title : '')).join('\n');
+  $('defVid').value = S.video ? linkFor(S.video, S.videoShape) : '';
+  $('appr').value = S.approvedVideos.map(v => linkFor(v.id, v.shape) + (v.title ? ' | ' + v.title : '')).join('\n');
   $('cPause').checked = !!S.coverOnPause; $('cEnd').checked = !!S.coverOnEnd;
   renderItems(); saveSetup();
 }
@@ -590,13 +595,13 @@ if (!locked) {
       const eds = $('items').querySelectorAll('.ed'); const last = eds[eds.length - 1]; last && last.querySelector('input,textarea').focus();
     };
   });
-  $('defVid').onchange = e => { const id = parseId(e.target.value); if (!id) { $('msg').textContent = 'Default video: not a YouTube link or ID.'; return; } S.video = id; saveSetup(); load(id); };
+  $('defVid').onchange = e => { const id = parseId(e.target.value); if (!id) { $('msg').textContent = 'Default video: not a YouTube link or ID.'; return; } S.video = id; S.videoShape = shapeOf(e.target.value); saveSetup(); load(id, S.videoShape); };
   $('appr').onchange = e => {
     const bad = [];
     S.approvedVideos = e.target.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
       const [a, ...t] = l.split('|'); const id = parseId(a);
       if (!id) { bad.push(a.trim()); return null; }
-      return { id, title: t.join('|').trim() };
+      return shapeOf(a) === '9:16' ? { id, title: t.join('|').trim(), shape: '9:16' } : { id, title: t.join('|').trim() };
     }).filter(Boolean);
     $('msg').textContent = bad.length ? 'Skipped, not a YouTube link: ' + bad.join(', ') : '';
     saveSetup();
@@ -612,7 +617,7 @@ if (!locked) {
       const o = JSON.parse($('json').value);
       if (!o || typeof o !== 'object') throw new Error();
       S = merge(BASE, o); S.locked = false;
-      fillSetup(); renderSurround(); load(parseId(S.video));
+      fillSetup(); renderSurround(); load(S.video, configShape(S.video));
       $('msg').textContent = 'Applied.';
     } catch (e) { $('msg').textContent = 'That text is not a setup. Copy one from this panel first.'; }
   };
@@ -621,7 +626,7 @@ if (!locked) {
 
 /* ---- Start ---- */
 if (location.protocol === 'file:') $('proto').hidden = false;
-applyShape(); renderSurround(); renderPicker(); mount(currentId());
+{ const first = currentId(); if (first !== V.video) V.aspect = configShape(first); applyShape(); renderSurround(); renderPicker(); mount(first); }
 const api = el('script'); api.src = 'https://www.youtube.com/iframe_api'; api.async = true; document.head.append(api);
 }
 </script>
