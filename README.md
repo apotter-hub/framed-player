@@ -5,6 +5,7 @@ A YouTube player that sits inside a frame you control.
 - The video fills the space it is given, at its shape, in a window or full screen. Any approved content takes its place around the edges first.
 - Full screen applies to the whole frame, never to the bare video.
 - The space around the video is a plain colour or content you approve: text, images and links.
+- When paused, the video can be covered to hide YouTube's suggestions. The paused screen keeps a scrubber and the time.
 
 It is one file, `index.html`, with no build step.
 
@@ -20,4 +21,4 @@ YouTube will not play on a page opened straight from a file, so serve it from a 
 1. Open the page and press **Set up**. Choose a blank surround or approved content, and set the default video.
 2. Press **Copy**, paste the result over `FP_CONFIG` near the top of `index.html`, and set `locked: true`.
 
-Once locked, viewers get no Set up button. They can change the speed, the shape and full screen, and choose only from your approved videos. The lock hides controls; it does not stop anyone from reading the page's source.
+Once locked, viewers get no Set up button. They can scrub through the video, change the speed, the shape and full screen, and choose only from your approved videos. The lock hides controls; it does not stop anyone from reading the page's source.

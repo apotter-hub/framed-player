@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Framed player</title>
-<meta name="claude:search" content="A YouTube video player that sits inside a frame the owner controls. The video fills the space it is given, in a window or full screen, and anything around it is a plain colour or text, images and links the owner has approved. A dark player bar sets speed, shape and full screen.">
+<meta name="claude:search" content="A YouTube video player that sits inside a frame the owner controls. The video fills the space it is given, in a window or full screen, and anything around it is a plain colour or text, images and links the owner has approved. A dark player bar has a scrubber with the time, speed, shape and full screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -65,6 +65,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #slot{position:absolute;inset:0;display:grid;place-items:center;color:#a9b2ba;padding:16px;text-align:center}
 #cover{position:absolute;inset:0;display:grid;place-items:center;background:var(--sur,#000)}
 #cover[hidden]{display:none}
+#cover .cv{display:grid;justify-items:center;gap:14px;width:min(560px,90%);color:var(--sink,#f4f4f4)}
+.seekrow{display:flex;align-items:center;gap:10px;flex:1 1 100%;width:100%}
+.seekrow input{flex:1;min-height:44px;accent-color:var(--acc);background:none!important;border:0!important;margin:0}
+.t{font-variant-numeric:tabular-nums;font-size:14px;opacity:.85;min-width:3.2em;text-align:center}
 #cover button{min-height:56px;padding:0 28px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:600;font-size:18px}
 
 .rg{overflow:auto;padding:16px;display:flex;gap:16px}
@@ -135,7 +139,7 @@ code{overflow-wrap:anywhere}
       <div id="cell">
       <div id="frame">
         <div id="slot"></div>
-        <div id="cover" hidden><button id="coverBtn">Resume</button></div>
+        <div id="cover" hidden><div class="cv"><button id="coverBtn">Resume</button><div class="seekrow"><span class="t" id="ccur">0:00</span><input type="range" id="cseek" min="0" max="0" step="0.1" value="0" disabled aria-label="Position"><span class="t" id="cdur">0:00</span></div></div></div>
       </div>
       </div>
       <section class="rg" id="r-right" aria-label="Right of the video"></section>
@@ -143,6 +147,7 @@ code{overflow-wrap:anywhere}
     </div>
     <div id="hot"></div>
     <div id="bar">
+      <div class="seekrow"><span class="t" id="tcur">0:00</span><input type="range" id="seek" min="0" max="0" step="0.1" value="0" disabled aria-label="Position"><span class="t" id="tdur">0:00</span></div>
       <button id="play" disabled title="Play or pause (Space)">Play</button>
       <select id="speed" disabled aria-label="Playback speed" title="Speed (&lt; slower, &gt; faster)"><option value="1">Normal</option></select>
       <div id="pick"></div>
@@ -313,6 +318,7 @@ function onState(s) {
   if (s === 1 && !speedApplied) { speedApplied = true; applySpeed(V.speed); } clearTimeout(coverT);
   if (s === 0 && S.coverOnEnd) showCover('Play again');
   else if (s === 2 && S.coverOnPause) coverT = setTimeout(() => { if (state === 2) showCover('Resume'); }, 350);
+  else if (s === 3 && !cover.hidden) { /* a seek from the paused screen: stay covered */ }
   else hideCover();
 }
 /* ---- Speed: the rates YouTube offers for this video ---- */
@@ -348,13 +354,46 @@ function stepSpeed(dir) {
   applySpeed(next); note('Speed: ' + speedLabel(next));
 }
 $('speed').onchange = e => applySpeed(+e.target.value);
+/* ---- Scrubber and time: in the bar and on the paused screen ---- */
+const fmt = t => {
+  t = Math.max(0, Math.floor(t || 0));
+  const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = String(t % 60).padStart(2, '0');
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + sec : m + ':' + sec;
+};
+const SEEKS = [['seek', 'tcur', 'tdur'], ['cseek', 'ccur', 'cdur']].map(([r, c, d]) => ({ r: $(r), c: $(c), d: $(d), drag: false }));
+function showTime(k, t, d) {
+  k.c.textContent = fmt(t);
+  k.d.textContent = d > 0 ? fmt(d) : 'Live';
+  k.r.setAttribute('aria-valuetext', fmt(t) + (d > 0 ? ' of ' + fmt(d) : ''));
+}
+function resetSeek() { for (const k of SEEKS) { k.drag = false; k.r.disabled = true; k.r.max = 0; k.r.value = 0; showTime(k, 0, 0); k.d.textContent = '0:00'; } }
+function tick() {
+  if (!player || state === -1) return;
+  let t = 0, d = 0;
+  try { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } catch (e) { return; }
+  for (const k of SEEKS) {
+    k.r.disabled = !(d > 0);
+    if (k.drag) continue;
+    k.r.max = d > 0 ? d : 0; k.r.value = Math.min(t, d || t);
+    showTime(k, t, d);
+  }
+}
+for (const k of SEEKS) {
+  k.r.addEventListener('input', () => { k.drag = true; showTime(k, +k.r.value, +k.r.max); });
+  k.r.addEventListener('change', () => {
+    k.drag = false;
+    if (player) { try { player.seekTo(+k.r.value, true); } catch (e) {} }
+    for (const o of SEEKS) { o.r.value = k.r.value; showTime(o, +k.r.value, +k.r.max); }
+  });
+}
+setInterval(tick, 250);
 function attach(f) {
   try {
     player = new YT.Player(f, { host: 'https://www.youtube-nocookie.com', events: { onReady: () => { clearTimeout(readyT); state = 5; setPlayBtn(); fillSpeeds(); if ($('note').textContent === NO_LINK) $('note').textContent = ''; }, onStateChange: e => onState(e.data), onPlaybackRateChange: e => showSpeed(e.data) } });
   } catch (e) { player = null; }
 }
 function mount(id) {
-  slot.textContent = ''; player = null; state = -1; speedApplied = false; hideCover(); setPlayBtn(); $('speed').disabled = true;
+  slot.textContent = ''; player = null; state = -1; speedApplied = false; hideCover(); setPlayBtn(); $('speed').disabled = true; resetSeek();
   if (!id) { slot.textContent = 'No video chosen.'; return; }
   const p = new URLSearchParams({ enablejsapi: '1', fs: '0', rel: '0', playsinline: '1', iv_load_policy: '3', modestbranding: '1' });
   if (/^https?:$/.test(location.protocol)) p.set('origin', location.origin);
@@ -422,6 +461,7 @@ $('fs').onclick = toggleFull;
 document.addEventListener('fullscreenchange', syncFull);
 document.addEventListener('webkitfullscreenchange', syncFull);
 wrap.addEventListener('pointermove', wake);
+wrap.addEventListener('pointerdown', wake);
 $('hot').addEventListener('pointerenter', wake);
 
 document.addEventListener('keydown', e => {
