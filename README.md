@@ -1,4 +1,4 @@
-# Framed player
+# AaronTube
 
 A YouTube player that sits inside a frame you control.
 
