@@ -1,0 +1,23 @@
+# Framed player
+
+A YouTube player that sits inside a frame you control.
+
+- The video keeps the size the viewer sets, in a window or full screen. It never resizes on its own.
+- Full screen applies to the whole frame, never to the bare video.
+- The space around the video is a plain colour or content you approve: text, images and links.
+
+It is one file, `index.html`, with no build step.
+
+## Hosting
+
+YouTube will not play on a page opened straight from a file, so serve it from a web address:
+
+- **Vercel:** import this repository as a new project. Leave the framework preset as "Other" and the build settings empty.
+- **On a computer:** run `python3 -m http.server 8000` in this folder and open `http://localhost:8000`.
+
+## Setting it up
+
+1. Open the page and press **Set up**. Choose a blank surround or approved content, and set the default video.
+2. Press **Copy**, paste the result over `FP_CONFIG` near the top of `index.html`, and set `locked: true`.
+
+Once locked, viewers get no Set up button. They can size, shape, position and full-screen the video, and choose only from your approved videos. The lock hides controls; it does not stop anyone from reading the page's source.

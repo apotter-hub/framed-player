@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framed player</title>
+<meta name="claude:search" content="A YouTube video player that sits inside a frame the owner controls. The video keeps the size the viewer sets, in a window or full screen, and the space around it is either a plain colour or text, images and links the owner has approved. A dark player bar sets size, shape, position and full screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script>
+/* ---------------------------------------------------------------------------
+   YOUR SETUP
+   Use "Set up" on the page, press Copy, and paste the result over the object
+   below. Set locked: true and viewers get no "Set up" button: they can only
+   size, shape, position and full-screen the video, and only pick from your
+   approved videos.
+--------------------------------------------------------------------------- */
+window.FP_CONFIG = {
+  locked: false,
+  video: "M7lc1UVf-VE",
+  approvedVideos: [],
+  surround: {
+    mode: "blank",
+    color: "#000000",
+    items: [
+      { type: "text", region: "right", title: "Sample panel", body: "Replace this in Set up. Only what you add there appears around the video." }
+    ]
+  },
+  coverOnPause: true,
+  coverOnEnd: true
+};
+</script>
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0b0d0f,#eef1f3);--panel:light-dark(#ffffff,#1f2327);--line:light-dark(#aab3bb,#3a4147);--soft:light-dark(#4a535b,#a9b2ba);--acc:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px max(16px,3vw)}
+h1{font:600 clamp(24px,3vw,34px)/1.05 "Inter Tight",Inter,sans-serif;margin:0;flex:1 1 auto}
+#proto{flex-basis:100%;margin:0;padding:10px 14px;border-radius:8px;background:var(--acc);color:#fff;font-size:15px}
+#proto code{background:rgba(0,0,0,.25);padding:1px 5px;border-radius:4px}
+main{flex:1;display:flex;min-height:0;padding:0 max(16px,3vw) max(16px,3vw)}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#openSetup{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* The wrapper you control */
+#wrap{flex:1;display:flex;flex-direction:column;position:relative;min-height:340px;border-radius:12px;overflow:hidden;background:#0e1012}
+#wrap.max{position:fixed;inset:0;z-index:50;border-radius:0}
+#wrap:fullscreen{border-radius:0}
+#stage{flex:1;min-height:0;overflow:auto;display:grid;background:var(--sur,#000);color:var(--sink,#f4f4f4);
+  grid-template-areas:"top top top" "left video right" "bottom bottom bottom";
+  grid-template-columns:var(--c1) auto var(--c2);grid-template-rows:var(--r1) auto var(--r2)}
+#stage[data-x=s] #r-left,#stage[data-x=e] #r-right,#stage[data-y=s] #r-top,#stage[data-y=e] #r-bottom{display:none}
+#frame{grid-area:video;position:relative;background:#000}
+#frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#slot{position:absolute;inset:0;display:grid;place-items:center;color:#a9b2ba;padding:16px;text-align:center}
+#cover{position:absolute;inset:0;display:grid;place-items:center;background:var(--sur,#000)}
+#cover[hidden]{display:none}
+#cover button{min-height:56px;padding:0 28px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:600;font-size:18px}
+
+.rg{overflow:auto;padding:16px;display:flex;gap:16px}
+#r-top{grid-area:top;align-items:flex-end;justify-content:center;flex-wrap:wrap}
+#r-bottom{grid-area:bottom;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+#r-left{grid-area:left;flex-direction:column;align-items:flex-end;justify-content:center}
+#r-right{grid-area:right;flex-direction:column;align-items:flex-start;justify-content:center}
+.it{max-width:min(100%,360px)}
+img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
+.tx h3{margin:0 0 4px;font:600 20px/1.15 "Inter Tight",Inter,sans-serif}
+.tx p{margin:0;white-space:pre-wrap;opacity:.85}
+.lk{color:inherit;font-weight:600;text-underline-offset:3px}
+
+/* Player bar: always dark, it is the player's own chrome */
+#bar{position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#16191c;color:#eef1f3;color-scheme:dark;transition:opacity .2s}
+#bar button,#bar select,#bar input{background:#24292e;border:1px solid #3a4147;border-radius:8px;min-height:44px}
+#bar select,#bar input{padding:0 10px}
+#bar button{padding:0 14px}
+#play{min-width:84px;background:var(--acc)!important;border-color:var(--acc)!important;color:#fff;font-weight:600}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#smaller,#bigger{width:44px;padding:0!important;font-size:20px}
+#size{width:clamp(110px,16vw,220px);accent-color:var(--acc);border:0!important;background:none!important}
+#w{width:92px}
+#vid{width:min(260px,52vw)}
+#dims{font-variant-numeric:tabular-nums;color:#a9b2ba;font-size:14px;min-width:92px}
+#note{flex:1 1 160px;color:#a9b2ba;font-size:14px}
+#pick{display:flex;gap:6px}
+#pick:empty{display:none}
+#wrap.full #bar{position:absolute;left:0;right:0;bottom:0;background:rgba(14,16,18,.93)}
+#wrap.full.idle #bar{opacity:0;pointer-events:none}
+#wrap.full.idle{cursor:none}
+#hot{display:none;position:absolute;left:0;right:0;bottom:0;height:20px;z-index:5}
+#wrap.full.idle #hot{display:block}
+
+/* Owner's setup drawer */
+#setup{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:60;overflow:auto;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(0,0,0,.25);padding:0 20px 28px}
+#setup[hidden]{display:none}
+.sh{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:16px 0 12px;background:var(--panel);z-index:1}
+.sh h2{flex:1;margin:0;font:600 26px/1.05 "Inter Tight",Inter,sans-serif}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:16px 0 18px;display:grid;gap:10px}
+legend{font-weight:600;padding:0 0 4px;float:left;width:100%}
+fieldset label{display:grid;gap:4px}
+fieldset label.ck{display:flex;align-items:center;gap:10px;min-height:44px}
+.ck input{width:20px;height:20px;accent-color:var(--acc)}
+#setup input:not([type]),#setup input[type=url],#setup select,#setup textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+#setup input[type=color]{width:64px;height:44px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{margin:0;color:var(--soft);font-size:14px}
+.ed{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:8px}
+.edh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.edh strong{flex:1}
+.edh select{width:auto!important}
+.edh button{min-width:44px;padding:0 10px}
+#json{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace!important;min-height:130px}
+#msg{font-size:14px;color:var(--soft)}
+code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){#bar{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Framed player</h1>
+  <button id="openSetup" hidden>Set up</button>
+  <p id="proto" hidden>YouTube refuses to play embeds on a page opened straight from a file. Serve this folder instead, for example with <code>python3 -m http.server 8000</code>, then open <code>http://localhost:8000</code>.</p>
+</header>
+
+<main>
+  <div id="wrap">
+    <div id="stage">
+      <section class="rg" id="r-top" aria-label="Above the video"></section>
+      <section class="rg" id="r-left" aria-label="Left of the video"></section>
+      <div id="frame">
+        <div id="slot"></div>
+        <div id="cover" hidden><button id="coverBtn">Resume</button></div>
+      </div>
+      <section class="rg" id="r-right" aria-label="Right of the video"></section>
+      <section class="rg" id="r-bottom" aria-label="Below the video"></section>
+    </div>
+    <div id="hot"></div>
+    <div id="bar">
+      <button id="play" disabled title="Play or pause (Space)">Play</button>
+      <div id="pick"></div>
+      <div class="grp" role="group" aria-label="Video size">
+        <button id="smaller" aria-label="Smaller" title="Smaller (−)">−</button>
+        <input type="range" id="size" min="160" max="3840" step="10" aria-label="Width">
+        <button id="bigger" aria-label="Bigger" title="Bigger (+)">+</button>
+        <input id="w" type="number" min="160" max="7680" step="10" inputmode="numeric" aria-label="Width in pixels">
+        <span id="dims"></span>
+      </div>
+      <select id="aspect" aria-label="Shape">
+        <option value="16:9">16:9</option><option value="4:3">4:3</option><option value="21:9">21:9</option><option value="1:1">1:1</option><option value="9:16">9:16 vertical</option>
+      </select>
+      <select id="pos" aria-label="Position">
+        <option value="tl">Top left</option><option value="tc">Top</option><option value="tr">Top right</option>
+        <option value="ml">Left</option><option value="mc">Centre</option><option value="mr">Right</option>
+        <option value="bl">Bottom left</option><option value="bc">Bottom</option><option value="br">Bottom right</option>
+      </select>
+      <button id="fit" title="Size to the space available now. It does not follow later changes.">Fit once</button>
+      <button id="fs" title="Full screen (F)">Full screen</button>
+      <span id="note" role="status"></span>
+    </div>
+  </div>
+</main>
+
+<aside id="setup" hidden aria-label="Set up">
+  <div class="sh"><h2>Set up</h2><button id="closeSetup">Done</button></div>
+  <p class="hint">Viewers get the bar under the video. Everything in this panel is yours.</p>
+
+  <fieldset>
+    <legend>Around the video</legend>
+    <label class="ck"><input type="radio" name="mode" value="blank" id="mBlank"> Blank</label>
+    <label class="ck"><input type="radio" name="mode" value="content" id="mContent"> Approved content</label>
+    <div class="row"><input type="color" id="sur" aria-label="Surround colour"><span class="hint">Surround colour, also used to cover the video</span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Approved content</legend>
+    <div id="items"></div>
+    <div class="row"><button data-add="text">Add text</button><button data-add="image">Add image</button><button data-add="link">Add link</button></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Videos</legend>
+    <label>Default video<input id="defVid" placeholder="YouTube link or ID"></label>
+    <label>Approved videos<textarea id="appr" rows="4" placeholder="One per line: link or ID | title"></textarea></label>
+    <p class="hint">When locked, viewers choose only from this list. With no list, they get the default video only.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>YouTube's own screens</legend>
+    <label class="ck"><input type="checkbox" id="cPause"> Cover the video when paused</label>
+    <label class="ck"><input type="checkbox" id="cEnd"> Cover the video when it ends</label>
+    <p class="hint">YouTube shows suggested videos on pause and at the end. A cover hides them behind your surround colour. While paused and covered, press Resume before scrubbing.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Save and lock</legend>
+    <p class="hint">Your setup is kept in this browser. To ship it, Copy, paste it over <code>FP_CONFIG</code> at the top of this file, and set <code>locked: true</code>.</p>
+    <textarea id="json" rows="7" spellcheck="false" aria-label="Setup as text"></textarea>
+    <div class="row"><button id="copy">Copy</button><button id="applyJson">Apply pasted setup</button><span id="msg" role="status"></span></div>
+  </fieldset>
+</aside>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const BASE = { locked: false, video: 'M7lc1UVf-VE', approvedVideos: [], surround: { mode: 'blank', color: '#000000', items: [] }, coverOnPause: true, coverOnEnd: true };
+const merge = (a, b) => {
+  const o = { ...a, ...(b || {}) };
+  o.surround = { ...a.surround, ...((b && b.surround) || {}) };
+  if (!Array.isArray(o.surround.items)) o.surround.items = [];
+  if (!Array.isArray(o.approvedVideos)) o.approvedVideos = [];
+  return o;
+};
+const FILE = merge(BASE, window.FP_CONFIG);
+const locked = !!FILE.locked;
+let S = locked ? FILE : merge(FILE, store.get('fp.setup', null));
+
+const ASPECTS = { '16:9': 16 / 9, '4:3': 4 / 3, '21:9': 21 / 9, '1:1': 1, '9:16': 9 / 16 };
+const V = { width: 960, aspect: '16:9', pos: 'mc', video: null, ...store.get('fp.view', {}) };
+if (!ASPECTS[V.aspect]) V.aspect = '16:9';
+if (!/^[tmb][lcr]$/.test(V.pos)) V.pos = 'mc';
+
+const wrap = $('wrap'), stage = $('stage'), frame = $('frame'), slot = $('slot'), cover = $('cover');
+const R = { top: $('r-top'), left: $('r-left'), right: $('r-right'), bottom: $('r-bottom') };
+const saveView = () => store.set('fp.view', V);
+let noteT;
+const note = t => { $('note').textContent = t; clearTimeout(noteT); noteT = setTimeout(() => { $('note').textContent = ''; }, 5000); };
+
+/* ---- Size and position: set only by the viewer ---- */
+function applySize() {
+  V.width = Math.min(7680, Math.max(160, Math.round(+V.width || 960)));
+  const h = Math.round(V.width / ASPECTS[V.aspect]);
+  frame.style.width = V.width + 'px';
+  frame.style.height = h + 'px';
+  $('w').value = V.width;
+  $('size').value = Math.min(3840, V.width);
+  $('dims').textContent = V.width + ' × ' + h;
+  $('aspect').value = V.aspect;
+  saveView();
+}
+const TR = { s: ['0px', 'minmax(0,1fr)'], c: ['minmax(0,1fr)', 'minmax(0,1fr)'], e: ['minmax(0,1fr)', '0px'] };
+function applyPos() {
+  const y = { t: 's', m: 'c', b: 'e' }[V.pos[0]], x = { l: 's', c: 'c', r: 'e' }[V.pos[1]];
+  stage.style.setProperty('--c1', TR[x][0]); stage.style.setProperty('--c2', TR[x][1]);
+  stage.style.setProperty('--r1', TR[y][0]); stage.style.setProperty('--r2', TR[y][1]);
+  stage.dataset.x = x; stage.dataset.y = y;
+  $('pos').value = V.pos;
+  saveView();
+}
+const grow = f => { V.width = V.width * f; applySize(); };
+$('smaller').onclick = () => grow(1 / 1.1);
+$('bigger').onclick = () => grow(1.1);
+$('size').oninput = e => { V.width = +e.target.value; applySize(); };
+$('w').onchange = e => { V.width = +e.target.value; applySize(); };
+$('aspect').onchange = e => { V.aspect = e.target.value; applySize(); };
+$('pos').onchange = e => { V.pos = e.target.value; applyPos(); };
+$('fit').onclick = () => {
+  const r = ASPECTS[V.aspect];
+  const sw = stage.clientWidth, sh = stage.clientHeight;
+  V.width = Math.floor(Math.min(sw, sh * r));
+  applySize();
+  note('Fitted once to ' + $('dims').textContent + '. It keeps this size.');
+};
+
+/* ---- Surround: blank, or only what the owner approved ---- */
+function inkFor(hex) {
+  const m = /^#?([\da-f]{6})$/i.exec(hex || '');
+  if (!m) return '#f4f4f4';
+  const n = parseInt(m[1], 16);
+  return (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) > 150 ? '#111111' : '#f4f4f4';
+}
+function safeImg(s) {
+  s = String(s || '').trim();
+  if (/^data:image\/(png|jpe?g|gif|webp|svg\+xml);/i.test(s)) return s;
+  try { const u = new URL(s, location.href); return /^(https?|file):$/.test(u.protocol) && s ? u.href : null; } catch (e) { return null; }
+}
+function safeLink(s) {
+  try { const u = new URL(String(s || '').trim()); return /^https?:$/.test(u.protocol) ? u.href : null; } catch (e) { return null; }
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function outLink(href, child) { const a = el('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(child); return a; }
+function itemEl(it) {
+  if (it.type === 'image') {
+    const src = safeImg(it.src); if (!src) return null;
+    const img = el('img'); img.src = src; img.alt = it.alt || '';
+    const href = safeLink(it.href);
+    if (href) { const a = outLink(href, img); a.className = 'it'; return a; }
+    img.className = 'it'; return img;
+  }
+  if (it.type === 'link') {
+    const href = safeLink(it.href); if (!href) return null;
+    const a = outLink(href, document.createTextNode(it.text || href)); a.className = 'it lk'; return a;
+  }
+  if (!it.title && !it.body) return null;
+  const d = el('div', 'it tx');
+  if (it.title) d.append(el('h3', '', it.title));
+  if (it.body) d.append(el('p', '', it.body));
+  return d;
+}
+function renderSurround() {
+  const c = /^#[\da-f]{6}$/i.test(S.surround.color) ? S.surround.color : '#000000';
+  stage.style.setProperty('--sur', c);
+  stage.style.setProperty('--sink', inkFor(c));
+  Object.values(R).forEach(r => { r.textContent = ''; });
+  if (S.surround.mode !== 'content') return;
+  for (const it of S.surround.items) {
+    const e = itemEl(it);
+    if (e) (R[it.region] || R.right).append(e);
+  }
+}
+
+/* ---- Video ---- */
+function parseId(s) {
+  s = String(s || '').trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  try {
+    const u = new URL(s);
+    let id = null;
+    if (/(^|\.)youtu\.be$/.test(u.hostname)) id = u.pathname.slice(1, 12);
+    else if (u.searchParams.get('v')) id = u.searchParams.get('v').slice(0, 11);
+    else { const m = u.pathname.match(/\/(embed|shorts|live|v)\/([\w-]{11})/); if (m) id = m[2]; }
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  } catch (e) { return null; }
+}
+function allowedIds() { return locked ? (S.approvedVideos.length ? S.approvedVideos.map(v => v.id) : [S.video]) : null; }
+function currentId() {
+  const a = allowedIds(), want = V.video || S.video;
+  if (!a) return parseId(want) || parseId(S.video);
+  return a.includes(want) ? want : a[0];
+}
+
+let player = null, apiReady = false, state = -1, coverT, readyT;
+const NO_LINK = 'Could not connect to YouTube. If no video shows above, YouTube cannot run where this page is open: open it from a web address (https://…) in a browser.';
+function setPlayBtn() {
+  const b = $('play');
+  b.disabled = !player;
+  b.textContent = state === 1 || state === 3 ? 'Pause' : 'Play';
+}
+function showCover(label) { $('coverBtn').textContent = label; cover.hidden = false; }
+function hideCover() { clearTimeout(coverT); cover.hidden = true; }
+function onState(s) {
+  state = s; setPlayBtn(); clearTimeout(coverT);
+  if (s === 0 && S.coverOnEnd) showCover('Play again');
+  else if (s === 2 && S.coverOnPause) coverT = setTimeout(() => { if (state === 2) showCover('Resume'); }, 350);
+  else hideCover();
+}
+function attach(f) {
+  try {
+    player = new YT.Player(f, { host: 'https://www.youtube-nocookie.com', events: { onReady: () => { clearTimeout(readyT); state = 5; setPlayBtn(); if ($('note').textContent === NO_LINK) $('note').textContent = ''; }, onStateChange: e => onState(e.data) } });
+  } catch (e) { player = null; }
+}
+function mount(id) {
+  slot.textContent = ''; player = null; state = -1; hideCover(); setPlayBtn();
+  if (!id) { slot.textContent = 'No video chosen.'; return; }
+  const p = new URLSearchParams({ enablejsapi: '1', fs: '0', rel: '0', playsinline: '1', iv_load_policy: '3', modestbranding: '1' });
+  if (/^https?:$/.test(location.protocol)) p.set('origin', location.origin);
+  const f = el('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?' + p;
+  f.title = 'YouTube video';
+  f.allow = 'autoplay; encrypted-media';   /* no fullscreen, no picture-in-picture: the video stays in your frame */
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  slot.append(f);
+  if (apiReady) attach(f);
+  clearTimeout(readyT);
+  readyT = setTimeout(() => { if (state === -1) { clearTimeout(noteT); $('note').textContent = NO_LINK; } }, 10000);
+  if (!locked) { const vi = $('vid'); if (vi && document.activeElement !== vi) vi.value = 'https://youtu.be/' + id; }
+}
+function load(id) { V.video = id; saveView(); mount(id); }
+function togglePlay() {
+  if (!player) return;
+  if (state === 1 || state === 3) player.pauseVideo(); else player.playVideo();
+}
+$('play').onclick = togglePlay;
+$('coverBtn').onclick = () => { if (!player) return; if (state === 0) player.seekTo(0, true); player.playVideo(); hideCover(); };
+window.onYouTubeIframeAPIReady = () => { apiReady = true; const f = slot.querySelector('iframe'); if (f) attach(f); };
+
+function renderPicker() {
+  const box = $('pick'); box.textContent = '';
+  if (!locked) {
+    const i = el('input'); i.id = 'vid'; i.placeholder = 'YouTube link or ID'; i.setAttribute('aria-label', 'YouTube link or ID');
+    const b = el('button', '', 'Load');
+    const go = () => { const id = parseId(i.value); if (id) load(id); else note('That is not a YouTube link or video ID.'); };
+    b.onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); };
+    box.append(i, b);
+  } else if (S.approvedVideos.length > 1) {
+    const s = el('select'); s.id = 'vsel'; s.setAttribute('aria-label', 'Video');
+    for (const v of S.approvedVideos) { const o = el('option', '', v.title || v.id); o.value = v.id; s.append(o); }
+    s.value = currentId();
+    s.onchange = () => load(s.value);
+    box.append(s);
+  }
+}
+
+/* ---- Full screen: the wrapper goes full screen, never the bare video ---- */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const inFull = () => fsEl() === wrap || wrap.classList.contains('max');
+let idleT;
+function wake() {
+  wrap.classList.remove('idle'); clearTimeout(idleT);
+  if (inFull()) idleT = setTimeout(() => { const a = document.activeElement; if (!($('bar').contains(a) && a.matches('input,select'))) wrap.classList.add('idle'); }, 2500);
+}
+function syncFull() {
+  const on = inFull();
+  wrap.classList.toggle('full', on);
+  $('fs').textContent = on ? 'Exit full screen' : 'Full screen';
+  wake();
+}
+function setMax(on) { wrap.classList.toggle('max', on); syncFull(); }
+async function toggleFull() {
+  if (fsEl()) { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) x.call(document); return; }
+  if (wrap.classList.contains('max')) { setMax(false); return; }
+  const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+  try { if (!req) throw new Error('none'); await req.call(wrap); }
+  catch (e) { setMax(true); note('Full screen is not available here, so the player fills the window. Press Esc to return.'); }
+  syncFull();
+}
+$('fs').onclick = toggleFull;
+document.addEventListener('fullscreenchange', syncFull);
+document.addEventListener('webkitfullscreenchange', syncFull);
+wrap.addEventListener('pointermove', wake);
+$('hot').addEventListener('pointerenter', wake);
+
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest('input,textarea,select,#setup')) return;
+  const k = e.key;
+  if (k === '+' || k === '=') grow(1.1);
+  else if (k === '-' || k === '_') grow(1 / 1.1);
+  else if (k === 'f' || k === 'F') toggleFull();
+  else if ((k === ' ' || k === 'k') && player && !e.target.closest('button')) togglePlay();
+  else if (k === 'Escape' && wrap.classList.contains('max')) setMax(false);
+  else return;
+  e.preventDefault(); wake();
+});
+
+/* ---- Owner's setup ---- */
+const REGIONS = [['top', 'Above'], ['left', 'Left'], ['right', 'Right'], ['bottom', 'Below']];
+function saveSetup() {
+  if (!store.set('fp.setup', S)) $('msg').textContent = 'This browser could not keep the setup (an image may be too large). Copy it to keep it.';
+  $('json').value = JSON.stringify({ ...S, locked: false }, null, 2);
+}
+function changed() { renderSurround(); saveSetup(); }
+function field(label, value, set, multi) {
+  const l = el('label'); l.append(document.createTextNode(label));
+  const i = el(multi ? 'textarea' : 'input'); if (multi) i.rows = 3;
+  i.value = value || ''; i.oninput = () => { set(i.value); changed(); };
+  l.append(i); return l;
+}
+function renderItems() {
+  const box = $('items'); box.textContent = '';
+  const items = S.surround.items;
+  if (!items.length) box.append(el('p', 'hint', 'Nothing approved yet.'));
+  items.forEach((it, n) => {
+    const d = el('div', 'ed'), h = el('div', 'edh');
+    h.append(el('strong', '', { text: 'Text', image: 'Image', link: 'Link' }[it.type] || 'Text'));
+    const reg = el('select'); reg.setAttribute('aria-label', 'Where');
+    for (const [v, t] of REGIONS) { const o = el('option', '', t); o.value = v; reg.append(o); }
+    reg.value = it.region || 'right'; reg.onchange = () => { it.region = reg.value; changed(); };
+    const mv = (dir, t, lab) => { const b = el('button', '', t); b.setAttribute('aria-label', lab); b.disabled = !items[n + dir]; b.onclick = () => { [items[n], items[n + dir]] = [items[n + dir], items[n]]; renderItems(); changed(); }; return b; };
+    const rm = el('button', '', 'Remove'); rm.onclick = () => { items.splice(n, 1); renderItems(); changed(); };
+    h.append(reg, mv(-1, '↑', 'Move up'), mv(1, '↓', 'Move down'), rm);
+    d.append(h);
+    if (it.type === 'image') {
+      const up = el('input'); up.type = 'file'; up.accept = 'image/*'; up.setAttribute('aria-label', 'Upload an image');
+      const url = field('Image address', it.src && !it.src.startsWith('data:') ? it.src : '', v => { it.src = v; });
+      if (it.src && it.src.startsWith('data:')) url.querySelector('input').placeholder = 'Uploaded image in use';
+      up.onchange = () => {
+        const f = up.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { it.src = r.result; renderItems(); changed(); };
+        r.readAsDataURL(f);
+      };
+      d.append(url, up, field('Description for screen readers', it.alt, v => { it.alt = v; }), field('Opens this link (optional)', it.href, v => { it.href = v; }));
+    } else if (it.type === 'link') {
+      d.append(field('Link text', it.text, v => { it.text = v; }), field('Address (https://…)', it.href, v => { it.href = v; }));
+    } else {
+      d.append(field('Heading', it.title, v => { it.title = v; }), field('Text', it.body, v => { it.body = v; }, true));
+    }
+    box.append(d);
+  });
+}
+function fillSetup() {
+  $(S.surround.mode === 'content' ? 'mContent' : 'mBlank').checked = true;
+  $('sur').value = /^#[\da-f]{6}$/i.test(S.surround.color) ? S.surround.color : '#000000';
+  $('defVid').value = S.video ? 'https://youtu.be/' + S.video : '';
+  $('appr').value = S.approvedVideos.map(v => 'https://youtu.be/' + v.id + (v.title ? ' | ' + v.title : '')).join('\n');
+  $('cPause').checked = !!S.coverOnPause; $('cEnd').checked = !!S.coverOnEnd;
+  renderItems(); saveSetup();
+}
+if (!locked) {
+  $('openSetup').hidden = false;
+  $('openSetup').onclick = () => { $('setup').hidden = false; $('closeSetup').focus(); };
+  $('closeSetup').onclick = () => { $('setup').hidden = true; $('openSetup').focus(); };
+  document.querySelectorAll('input[name=mode]').forEach(r => { r.onchange = () => { S.surround.mode = r.value; changed(); }; });
+  $('sur').oninput = e => { S.surround.color = e.target.value; changed(); };
+  document.querySelectorAll('[data-add]').forEach(b => {
+    b.onclick = () => {
+      const t = b.dataset.add;
+      S.surround.items.push(t === 'image' ? { type: 'image', region: 'right', src: '', alt: '', href: '' } : t === 'link' ? { type: 'link', region: 'bottom', text: '', href: '' } : { type: 'text', region: 'right', title: '', body: '' });
+      if (S.surround.mode !== 'content') { S.surround.mode = 'content'; $('mContent').checked = true; }
+      renderItems(); changed();
+      const eds = $('items').querySelectorAll('.ed'); const last = eds[eds.length - 1]; last && last.querySelector('input,textarea').focus();
+    };
+  });
+  $('defVid').onchange = e => { const id = parseId(e.target.value); if (!id) { $('msg').textContent = 'Default video: not a YouTube link or ID.'; return; } S.video = id; saveSetup(); load(id); };
+  $('appr').onchange = e => {
+    const bad = [];
+    S.approvedVideos = e.target.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const [a, ...t] = l.split('|'); const id = parseId(a);
+      if (!id) { bad.push(a.trim()); return null; }
+      return { id, title: t.join('|').trim() };
+    }).filter(Boolean);
+    $('msg').textContent = bad.length ? 'Skipped, not a YouTube link: ' + bad.join(', ') : '';
+    saveSetup();
+  };
+  $('cPause').onchange = e => { S.coverOnPause = e.target.checked; saveSetup(); };
+  $('cEnd').onchange = e => { S.coverOnEnd = e.target.checked; saveSetup(); if (!e.target.checked && state === 0) hideCover(); };
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('json').value); $('msg').textContent = 'Copied.'; }
+    catch (e) { $('json').select(); $('msg').textContent = 'Selected. Copy it with your keyboard.'; }
+  };
+  $('applyJson').onclick = () => {
+    try {
+      const o = JSON.parse($('json').value);
+      if (!o || typeof o !== 'object') throw new Error();
+      S = merge(BASE, o); S.locked = false;
+      fillSetup(); renderSurround(); load(parseId(S.video));
+      $('msg').textContent = 'Applied.';
+    } catch (e) { $('msg').textContent = 'That text is not a setup. Copy one from this panel first.'; }
+  };
+  fillSetup();
+}
+
+/* ---- Start ---- */
+if (location.protocol === 'file:') $('proto').hidden = false;
+applySize(); applyPos(); renderSurround(); renderPicker(); mount(currentId());
+const api = el('script'); api.src = 'https://www.youtube.com/iframe_api'; api.async = true; document.head.append(api);
+}
+</script>
+</body>
+</html>
