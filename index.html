@@ -93,7 +93,10 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 #vid{width:min(300px,56vw);padding-right:48px!important}
 #vclear{position:absolute;right:0;top:0;bottom:0;width:44px;padding:0!important;background:none!important;border:0!important;font-size:22px;line-height:1;color:#a9b2ba}
 #vclear[hidden]{display:none}
-#note{flex:1 1 160px;color:#a9b2ba;font-size:14px}
+#skips{display:flex;gap:6px;margin-left:auto}
+#skips button{width:48px;padding:0!important;display:grid;place-items:center}
+#skips svg{width:28px;height:28px}
+#note{flex:1 1 40px;color:#a9b2ba;font-size:14px}
 #pick{display:flex;gap:6px}
 #pick:empty{display:none}
 #wrap.full #bar{position:absolute;left:0;right:0;bottom:0;background:rgba(14,16,18,.93)}
@@ -159,6 +162,7 @@ code{overflow-wrap:anywhere}
       </select>
       <button id="fs" title="Full screen (F)">Full screen</button>
       <span id="note" role="status"></span>
+      <div id="skips"><button id="back30" disabled aria-label="Back 30 seconds" title="Back 30 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">30</text></svg></button><button id="fwd30" disabled aria-label="Forward 30 seconds" title="Forward 30 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">30</text></svg></button></div>
     </div>
   </div>
 </main>
@@ -313,6 +317,15 @@ function setPlayBtn() {
   const b = $('play');
   b.disabled = !player;
   b.textContent = state === 1 || state === 3 ? 'Pause' : 'Play';
+  $('back30').disabled = $('fwd30').disabled = !player;
+}
+function skip(by) {
+  if (!player) return;
+  let t = 0, d = 0;
+  try { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } catch (e) { return; }
+  const to = Math.max(0, d > 0 ? Math.min(d, t + by) : t + by);
+  try { player.seekTo(to, true); } catch (e) { return; }
+  for (const k of SEEKS) { if (!k.drag) { k.r.value = to; showTime(k, to, d); } }
 }
 function showCover(label) { $('coverBtn').textContent = label; cover.hidden = false; }
 function hideCover() { clearTimeout(coverT); cover.hidden = true; }
@@ -417,6 +430,8 @@ function togglePlay() {
   if (state === 1 || state === 3) player.pauseVideo(); else player.playVideo();
 }
 $('play').onclick = togglePlay;
+$('back30').onclick = () => skip(-30);
+$('fwd30').onclick = () => skip(30);
 $('coverBtn').onclick = () => { if (!player) return; if (state === 0) player.seekTo(0, true); player.playVideo(); hideCover(); };
 window.onYouTubeIframeAPIReady = () => { apiReady = true; const f = slot.querySelector('iframe'); if (f) attach(f); };
 
