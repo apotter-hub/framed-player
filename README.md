@@ -25,4 +25,6 @@ Each video has its own address (`?v=` and the video ID, plus `&shape=vertical` f
 
 While the video is not playing, a **Paste link** key sits in its top-left corner. Copy a link in YouTube (Share, then Copy Link), tap the key, then tap Paste in Safari's bubble, and the video loads and plays. It is hidden while a video plays, and when the player is locked.
 
+While a video loads, two walnut sliding doors cover the picture; they slide apart once YouTube is ready, and after four seconds at most. The grain is drawn in code.
+
 Once locked, viewers get no Set up button. They can scrub through the video, skip 30 seconds back or forward, change the speed and go full screen, and choose only from your approved videos. The lock hides controls; it does not stop anyone from reading the page's source.
