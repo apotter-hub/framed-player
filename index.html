@@ -627,8 +627,10 @@ $('fs').onclick = toggleFull;
 $('fs').innerHTML = ICON_FS_ENTER;
 document.addEventListener('fullscreenchange', syncFull);
 document.addEventListener('webkitfullscreenchange', syncFull);
-wrap.addEventListener('pointermove', wake);
-wrap.addEventListener('pointerdown', wake);
+/* While the panel is hidden, the dimmed Play/Pause and skip keys work on their own without bringing it back */
+const wakeFrom = e => { if (wrap.classList.contains('idle') && e.target.closest && e.target.closest('#play,#skips')) return; wake(); };
+wrap.addEventListener('pointermove', wakeFrom);
+wrap.addEventListener('pointerdown', wakeFrom);
 $('hot').addEventListener('pointerenter', wake);
 
 document.addEventListener('keydown', e => {
