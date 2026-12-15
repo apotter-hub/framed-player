@@ -172,6 +172,15 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 /* While the controls are hidden, the first tap on the video brings them back instead of reaching YouTube. */
 #tap{display:none;position:absolute;inset:0}
 #wrap.full.idle #tap{display:block}
+/* A quiet pause covers the bottom of the picture with a strip of speaker grille, where YouTube puts its "More videos" box */
+#strip{position:absolute;left:0;right:0;bottom:0;height:clamp(96px,26%,220px);display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(circle at 50% 45%,#050506 0 2.1px,rgba(255,255,255,.16) 2.6px,transparent 3.1px) 0 0/12px 12px,
+    radial-gradient(circle at 50% 45%,#050506 0 2.1px,rgba(255,255,255,.16) 2.6px,transparent 3.1px) 6px 6px/12px 12px,
+    linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,.06)),var(--sur,#000);
+  box-shadow:0 -1px 0 rgba(255,255,255,.18),0 -6px 14px rgba(0,0,0,.45)}
+#strip[hidden]{display:none}
+#strip span{padding:6px 12px;border-radius:4px;background:rgba(0,0,0,.55);color:#c9c8c3;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}
 
 /* Owner's setup drawer: the same instrument panel as the player bar */
 #setup{--ink2:#2b2c2e;--print:#55575a;--well:#f7f6f2;--plate:#cfcec9;
@@ -249,6 +258,7 @@ code{overflow-wrap:anywhere}
       <div id="frame">
         <div id="slot"></div>
         <div id="tap"></div>
+        <div id="strip" hidden aria-hidden="true"><span>Paused</span></div>
         <div id="cover" hidden><div class="cv"><button id="coverBtn">Resume</button><div class="seekrow"><span class="t" id="ccur">0:00</span><input type="range" id="cseek" min="0" max="0" step="0.1" value="0" disabled aria-label="Position"><span class="t" id="cdur">0:00</span></div></div></div>
       </div>
       </div>
@@ -443,6 +453,7 @@ let quietPause = false;
 function onState(s) {
   state = s; setPlayBtn();
   if (s === 1 || s === 0) quietPause = false;
+  $('strip').hidden = !(quietPause && (s === 2 || s === 3));
   if (s === 1 && !speedApplied) { speedApplied = true; applySpeed(V.speed); }
   if (s === 1 && !ccSynced) { ccSynced = true; if (V.cc) applyCc(true); } clearTimeout(coverT);
   if (s === 0 && S.coverOnEnd) showCover('Play again');
@@ -570,6 +581,7 @@ function attach(f) {
   } catch (e) { player = null; }
 }
 function mount(id) {
+  quietPause = false; $('strip').hidden = true;
   slot.textContent = ''; player = null; state = -1; speedApplied = false; ccSynced = false; hideCover(); setPlayBtn(); $('speed').disabled = true; resetSeek();
   document.title = 'AaronTube'; setAddress(id);
   if (!id) { slot.textContent = 'No video chosen.'; return; }
