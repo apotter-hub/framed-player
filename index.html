@@ -174,8 +174,8 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 #tap{display:none;position:absolute;inset:0}
 #wrap.full.idle #tap{display:block}
 /* A quiet pause covers the bottom of the picture with a strip of speaker grille, where YouTube puts its "More videos" box */
-/* Console doors: two walnut sliding doors cover the picture while a video loads, then slide apart to reveal it */
-#doors{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+/* Console doors: two walnut sliding doors cover the picture and the grille beside it while a video loads, then slide apart */
+#doors{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
 #doors.gone{visibility:hidden}
 .door{position:absolute;top:0;bottom:0;width:50.4%;transition:transform 1.15s cubic-bezier(.65,0,.25,1)}
 .door.l{left:0}
@@ -276,9 +276,9 @@ code{overflow-wrap:anywhere}
       <section class="rg" id="r-left" aria-label="Left of the video"></section>
       <div id="cell">
       <canvas class="grille" id="cellGrille" aria-hidden="true"></canvas>
+      <div id="doors" aria-hidden="true"><div class="door l"><canvas></canvas><i class="pull"></i></div><div class="door r"><canvas></canvas><i class="pull"></i></div></div>
       <div id="frame">
         <div id="slot"></div>
-        <div id="doors" aria-hidden="true"><div class="door l"><canvas></canvas><i class="pull"></i></div><div class="door r"><canvas></canvas><i class="pull"></i></div></div>
         <div id="tap"></div>
         <div id="strip" hidden aria-hidden="true"><canvas class="grille" id="stripGrille"></canvas><span>Paused</span></div>
         <div id="cover" hidden><div class="cv"><button id="coverBtn">Resume</button><div class="seekrow"><span class="t" id="ccur">0:00</span><input type="range" id="cseek" min="0" max="0" step="0.1" value="0" disabled aria-label="Position"><span class="t" id="cdur">0:00</span></div></div></div>
