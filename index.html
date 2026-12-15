@@ -245,9 +245,9 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 #setup select{padding:0 40px 0 16px;appearance:none;-webkit-appearance:none;cursor:pointer;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23f2f1ed' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center/11px 8px,linear-gradient(#3a3b3e,#27282b)}
 /* Small light keys for moving and removing */
-.edh button{min-width:48px;padding:0 16px!important;background:linear-gradient(#f6f5f1,#e1e0db)!important;border-color:#a9a8a2!important;color:var(--ink2)!important;
+.edh button,#setup .lightkey{min-width:48px;padding:0 16px!important;background:linear-gradient(#f6f5f1,#e1e0db)!important;border-color:#a9a8a2!important;color:var(--ink2)!important;
   box-shadow:inset 0 1px 0 #fff,0 3px 0 #a3a29c,0 5px 9px rgba(0,0,0,.15)!important}
-.edh button:not(:disabled):active{box-shadow:inset 0 1px 0 #fff,0 1px 0 #a3a29c,0 2px 3px rgba(0,0,0,.12)!important}
+.edh button:not(:disabled):active,#setup .lightkey:active{box-shadow:inset 0 1px 0 #fff,0 1px 0 #a3a29c,0 2px 3px rgba(0,0,0,.12)!important}
 /* Done is the drawer's one orange key */
 #closeSetup{background:linear-gradient(#ff7034,#f24e12)!important;border-color:#b9400f!important;color:#fff!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #a63a0d,0 5px 10px rgba(180,60,10,.3)!important}
@@ -262,6 +262,10 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 .edh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:16px;border-bottom:1px solid #b2b1ab;box-shadow:0 1px 0 rgba(255,255,255,.55)}
 .edh strong{flex:1;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--print)}
 .ed label select{justify-self:start;min-width:192px}
+/* The image in use, with a key to take it away */
+.imgnow{display:flex;align-items:center;gap:16px}
+.imgnow img{flex:none;width:96px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #a3a29c;background:var(--well);box-shadow:0 1px 0 rgba(255,255,255,.7)}
+.imgnow span{flex:1;min-width:0;color:var(--print);font-size:14px;overflow-wrap:anywhere}
 /* The image picker is a light key, like the move and remove keys */
 #setup input[type=file]{font:14px/1.3 Inter,system-ui,sans-serif;color:var(--print);max-width:100%}
 #setup input[type=file]::file-selector-button{min-height:40px;margin-right:16px;padding:0 16px;border-radius:8px;border:1px solid #a9a8a2;
@@ -885,14 +889,22 @@ function renderItems() {
     if (it.type === 'image') {
       const up = el('input'); up.type = 'file'; up.accept = 'image/*'; up.setAttribute('aria-label', 'Upload an image');
       const url = field('Image address', it.src && !it.src.startsWith('data:') ? it.src : '', v => { it.src = v; });
-      if (it.src && it.src.startsWith('data:')) url.querySelector('input').placeholder = 'Uploaded image in use';
       up.onchange = () => {
         const f = up.files[0]; if (!f) return;
         const r = new FileReader();
         r.onload = () => { it.src = r.result; renderItems(); changed(); };
         r.readAsDataURL(f);
       };
-      d.append(url, up, field('Description for screen readers', it.alt, v => { it.alt = v; }), field('Opens this link (optional)', it.href, v => { it.href = v; }));
+      let now = null;
+      if (it.src) {
+        now = el('div', 'imgnow');
+        const pic = el('img'); pic.src = it.src; pic.alt = '';
+        const what = el('span', '', it.src.startsWith('data:') ? 'Uploaded image in use' : 'Image from this address in use');
+        const clear = el('button', 'lightkey', 'Remove image'); clear.type = 'button';
+        clear.onclick = () => { it.src = ''; renderItems(); changed(); };
+        now.append(pic, what, clear);
+      }
+      d.append(...(now ? [now] : []), url, up, field('Description for screen readers', it.alt, v => { it.alt = v; }), field('Opens this link (optional)', it.href, v => { it.href = v; }));
     } else if (it.type === 'link') {
       d.append(field('Link text', it.text, v => { it.text = v; }), field('Address (https://…)', it.href, v => { it.href = v; }));
     } else {
