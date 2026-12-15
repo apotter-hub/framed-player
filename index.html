@@ -162,27 +162,62 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 #tap{display:none;position:absolute;inset:0}
 #wrap.full.idle #tap{display:block}
 
-/* Owner's setup drawer */
-#setup{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:60;overflow:auto;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(0,0,0,.25);padding:0 20px 28px}
+/* Owner's setup drawer: the same instrument panel as the player bar */
+#setup{--ink2:#2b2c2e;--print:#55575a;--well:#f7f6f2;--plate:#cfcec9;
+  position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:60;overflow:auto;padding:0 20px 28px;
+  background:linear-gradient(#dfdedb,#cdccc7) fixed;color:var(--ink2);color-scheme:light;
+  border-left:1px solid #a3a29c;box-shadow:inset 1px 0 0 rgba(255,255,255,.7),-12px 0 40px rgba(0,0,0,.3)}
 #setup[hidden]{display:none}
-.sh{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:16px 0 12px;background:var(--panel);z-index:1}
-.sh h2{flex:1;margin:0;font:600 26px/1.05 "Inter Tight",Inter,sans-serif}
-fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:16px 0 18px;display:grid;gap:10px}
-legend{font-weight:600;padding:0 0 4px;float:left;width:100%}
-fieldset label{display:grid;gap:4px}
-fieldset label.ck{display:flex;align-items:center;gap:10px;min-height:44px}
-.ck input{width:20px;height:20px;accent-color:var(--acc)}
-#setup input:not([type]),#setup input[type=url],#setup select,#setup textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-#setup input[type=color]{width:64px;height:44px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.hint{margin:0;color:var(--soft);font-size:14px}
-.ed{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:8px}
+.sh{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:18px 0 14px;z-index:1;
+  background:#dbdad6;box-shadow:0 1px 0 #b3b2ac,0 2px 0 rgba(255,255,255,.6)}
+.sh h2{flex:1;margin:0;font:700 17px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+fieldset{border:0;margin:0;padding:18px 0 14px;display:grid;gap:10px}
+/* Section names are printed on the panel, with a rule running off to the side */
+legend{float:left;width:100%;display:flex;align-items:center;gap:10px;padding:0 0 4px;
+  font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--print)}
+legend::after{content:"";flex:1;height:1px;background:#a9a8a2;box-shadow:0 1px 0 rgba(255,255,255,.6)}
+fieldset label{display:grid;gap:6px;font-size:15px}
+fieldset label.ck{display:flex;align-items:center;gap:12px;min-height:44px}
+/* Radios and checkboxes are panel lamps: grey when off, glowing orange when on */
+#setup .ck input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0;border-radius:50%;cursor:pointer;
+  border:1px solid #6b6c6e;background:radial-gradient(circle at 50% 40%,#9a9a96,#6e6e6b);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.7)}
+#setup .ck input[type=checkbox]{border-radius:5px}
+#setup .ck input:checked{border-color:#b9400f;background:radial-gradient(circle at 50% 40%,#ffb08a,#ff5a1f 55%,#e2440c);
+  box-shadow:0 0 8px 2px rgba(255,74,28,.55),inset 0 1px 1px rgba(255,255,255,.4)}
+/* Fields are recessed into the panel */
+#setup input:not([type]),#setup input[type=url],#setup textarea{width:100%;padding:10px 12px;border-radius:6px;
+  border:1px solid #a3a29c;background:var(--well);color:#1b1c1e;box-shadow:inset 0 2px 4px rgba(0,0,0,.16),0 1px 0 rgba(255,255,255,.7)}
+#setup input[type=color]{width:64px;height:46px;padding:5px;border-radius:7px;border:1px solid #8f8e89;background:var(--well);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.2),0 1px 0 rgba(255,255,255,.7);cursor:pointer}
+/* Keys: dark by default, like the player bar */
+#setup button,#setup select{position:relative;min-height:46px;border-radius:7px;border:1px solid #111214;
+  background:linear-gradient(#3a3b3e,#27282b);color:#f2f1ed;
+  font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 #0c0d0e,0 5px 9px rgba(0,0,0,.25);transition:transform .06s,box-shadow .06s}
+#setup button{padding:0 15px}
+#setup button:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #0c0d0e,0 2px 3px rgba(0,0,0,.25)}
+#setup button:disabled{opacity:.45}
+#setup select{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23f2f1ed' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center/11px 8px,linear-gradient(#3a3b3e,#27282b)}
+/* Small light keys for moving and removing */
+.edh button{min-width:46px;padding:0 12px!important;background:linear-gradient(#f6f5f1,#e1e0db)!important;border-color:#a9a8a2!important;color:var(--ink2)!important;
+  box-shadow:inset 0 1px 0 #fff,0 3px 0 #a3a29c,0 5px 9px rgba(0,0,0,.15)!important}
+.edh button:not(:disabled):active{box-shadow:inset 0 1px 0 #fff,0 1px 0 #a3a29c,0 2px 3px rgba(0,0,0,.12)!important}
+/* Done is the drawer's one orange key */
+#closeSetup{background:linear-gradient(#ff7034,#f24e12)!important;border-color:#b9400f!important;color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #a63a0d,0 5px 10px rgba(180,60,10,.3)!important}
+#closeSetup:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 #a63a0d!important}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hint{margin:0;color:var(--print);font-size:14px}
+/* Each approved item sits on its own inset plate */
+.ed{border:1px solid #b2b1ab;border-radius:10px;padding:12px;display:grid;gap:10px;background:var(--plate);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.14),0 1px 0 rgba(255,255,255,.65)}
 .edh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.edh strong{flex:1}
+.edh strong{flex:1;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--print)}
 .edh select{width:auto!important}
-.edh button{min-width:44px;padding:0 10px}
 #json{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace!important;min-height:130px}
-#msg{font-size:14px;color:var(--soft)}
+#msg{font-size:14px;color:var(--print)}
 code{overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){#bar{transition:none}}
 </style>
@@ -251,7 +286,7 @@ code{overflow-wrap:anywhere}
     <legend>YouTube's own screens</legend>
     <label class="ck"><input type="checkbox" id="cPause"> Cover the video when paused</label>
     <label class="ck"><input type="checkbox" id="cEnd"> Cover the video when it ends</label>
-    <p class="hint">YouTube shows suggested videos on pause and at the end. A cover hides them behind your surround colour. While paused and covered, press Resume before scrubbing.</p>
+    <p class="hint">YouTube shows suggested videos on pause and at the end. A cover hides them behind your surround colour. The cover has its own Resume key and scrubber.</p>
   </fieldset>
 
   <fieldset>
