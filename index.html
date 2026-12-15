@@ -13,14 +13,12 @@
 /* ---------------------------------------------------------------------------
    YOUR SETUP
    Use "Set up" on the page, press Copy, and paste the result over the object
-   below. Set locked: true and viewers get no "Set up" button: they can only
-   size, shape, position and full-screen the video, and only pick from your
-   approved videos.
+   below. Set locked: true and viewers get no "Set up" button. They can still
+   paste a YouTube link and play it.
 --------------------------------------------------------------------------- */
 window.FP_CONFIG = {
   locked: false,
-  video: "M7lc1UVf-VE",
-  approvedVideos: [],
+  startImage: "",
   surround: {
     mode: "blank",
     color: "#000000",
@@ -73,6 +71,7 @@ canvas.grille{position:absolute;inset:0;width:100%;height:100%;pointer-events:no
 #r-left,#r-right{width:max-content;max-width:min(392px,30vw)}
 #frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #slot{position:absolute;inset:0;display:grid;place-items:center;color:#a9b2ba;padding:16px;text-align:center}
+#slot img.startimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cover{position:absolute;inset:0;display:grid;place-items:center;background:var(--sur,#000)}
 #cover[hidden]{display:none}
 #cover .cv{display:grid;justify-items:center;gap:14px;width:min(560px,90%);color:var(--sink,#f4f4f4)}
@@ -338,10 +337,9 @@ code{overflow-wrap:anywhere}
   </section>
 
   <section class="grp" aria-labelledby="lg3">
-    <h3 class="lg" id="lg3">Videos</h3>
-    <label>Default video<input id="defVid" placeholder="YouTube link or ID"></label>
-    <label>Approved videos<textarea id="appr" rows="4" placeholder="One per line: link or ID | title"></textarea></label>
-    <p class="hint">When locked, viewers choose only from this list. With no list, they get the default video only.</p>
+    <h3 class="lg" id="lg3">Default image</h3>
+    <p class="hint">Fills the video frame until a video is chosen. With none, the frame stays blank.</p>
+    <div id="startImg" class="grp" style="padding:0"></div>
   </section>
 
   <section class="grp" aria-labelledby="lg4">
@@ -366,12 +364,13 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
-const BASE = { locked: false, video: 'M7lc1UVf-VE', approvedVideos: [], surround: { mode: 'blank', color: '#000000', items: [] }, coverOnPause: true, coverOnEnd: true };
+const BASE = { locked: false, startImage: '', surround: { mode: 'blank', color: '#000000', items: [] }, coverOnPause: true, coverOnEnd: true };
 const merge = (a, b) => {
   const o = { ...a, ...(b || {}) };
   o.surround = { ...a.surround, ...((b && b.surround) || {}) };
   if (!Array.isArray(o.surround.items)) o.surround.items = [];
-  if (!Array.isArray(o.approvedVideos)) o.approvedVideos = [];
+  delete o.video; delete o.videoShape; delete o.approvedVideos;   /* retired: the page opens on the default image, not a video */
+  if (typeof o.startImage !== 'string') o.startImage = '';
   return o;
 };
 const FILE = merge(BASE, window.FP_CONFIG);
@@ -460,19 +459,8 @@ function parseId(s) {
     return id && /^[\w-]{11}$/.test(id) ? id : null;
   } catch (e) { return null; }
 }
-function allowedIds() { return locked ? (S.approvedVideos.length ? S.approvedVideos.map(v => v.id) : [S.video]) : null; }
-function configShape(id) {
-  if (id === S.video && S.videoShape) return S.videoShape;
-  const v = S.approvedVideos.find(x => x.id === id);
-  return v && v.shape === '9:16' ? '9:16' : '16:9';
-}
-function currentId() {
-  const a = allowedIds(), want = V.video || S.video;
-  if (!a) return parseId(want) || parseId(S.video);
-  return a.includes(want) ? want : a[0];
-}
 
-let player = null, apiReady = false, state = -1, coverT, readyT;
+let player = null, apiReady = false, state = -1, coverT, readyT, curId = null;
 const NO_LINK = 'Could not connect to YouTube. If no video shows above, YouTube cannot run where this page is open: open it from a web address (https://…) in a browser.';
 function setPlayBtn() {
   const b = $('play');
@@ -486,7 +474,7 @@ const canReadClipboard = !!(navigator.clipboard && typeof navigator.clipboard.re
 let playWhenReady = false, pasteMsgT;
 function syncPasteLink() {
   const b = $('pastelink'); if (!b) return;
-  b.hidden = locked || !canReadClipboard || playWhenReady || state === 1 || state === 3;
+  b.hidden = !canReadClipboard || playWhenReady || state === 1 || state === 3;
 }
 function pasteLinkSays(t) {
   const b = $('pastelink'); b.textContent = t; clearTimeout(pasteMsgT);
@@ -638,8 +626,8 @@ function attach(f) {
 function mount(id) {
   quietPause = false; $('strip').hidden = true;
   slot.textContent = ''; player = null; state = -1; speedApplied = false; ccSynced = false; hideCover(); setPlayBtn(); $('speed').disabled = true; resetSeek();
-  document.title = 'AaronTube'; setAddress(id); closeDoors();
-  if (!id) { slot.textContent = 'No video chosen.'; openDoors(); return; }
+  document.title = 'AaronTube'; setAddress(id); curId = id || null; closeDoors();
+  if (!id) { showStartImage(); openDoors(); return; }
   const p = new URLSearchParams({ enablejsapi: '1', fs: '0', rel: '0', playsinline: '1', iv_load_policy: '3', modestbranding: '1' });
   if (V.cc) p.set('cc_load_policy', '1');
   if (playWhenReady) p.set('autoplay', '1');
@@ -653,7 +641,7 @@ function mount(id) {
   if (apiReady) attach(f);
   clearTimeout(readyT);
   readyT = setTimeout(() => { if (state === -1) { playWhenReady = false; syncPasteLink(); clearTimeout(noteT); $('note').textContent = NO_LINK; } }, 10000);
-  if (!locked) { const vi = $('vid'); if (vi && document.activeElement !== vi) { vi.value = linkFor(id, V.aspect); if ($('vclear')) $('vclear').hidden = false; } }
+  { const vi = $('vid'); if (vi && document.activeElement !== vi) { vi.value = linkFor(id, V.aspect); if ($('vclear')) $('vclear').hidden = false; } }
 }
 /* ---- Speaker grille: a straight grid of punched holes, largest at the middle of each band, shrinking to pinpricks at its edges ---- */
 const GRID = 15, R_MAX = 3.5, R_MIN = 0.7;
@@ -747,6 +735,14 @@ if (window.ResizeObserver) { const ro = new ResizeObserver(queueGrilles); ro.obs
 window.addEventListener('resize', queueGrilles);
 queueGrilles();
 /* ---- Each video has its own AaronTube address: ?v=ID (and &shape=vertical for Shorts) ---- */
+/* Before a video is chosen, the frame shows the owner's default image, or nothing */
+function showStartImage() {
+  slot.textContent = '';
+  if (!S.startImage) return;
+  const im = el('img', 'startimg'); im.src = S.startImage; im.alt = '';
+  im.onerror = () => im.remove();
+  slot.append(im);
+}
 function setAddress(id) {
   try {
     const q = new URLSearchParams();
@@ -776,7 +772,7 @@ window.onYouTubeIframeAPIReady = () => { apiReady = true; const f = slot.querySe
 
 function renderPicker() {
   const box = $('pick'); box.textContent = '';
-  if (!locked) {
+  {
     const wrapBox = el('div'); wrapBox.id = 'vbox';
     const i = el('input'); i.id = 'vid'; i.type = 'url'; i.placeholder = 'Paste a YouTube link';
     i.setAttribute('aria-label', 'YouTube link or ID');
@@ -795,12 +791,6 @@ function renderPicker() {
     x.onclick = () => { i.value = ''; sync(); i.focus(); };
     wrapBox.append(i, x); box.append(wrapBox);
     setTimeout(sync, 0);
-  } else if (S.approvedVideos.length > 1) {
-    const s = el('select'); s.id = 'vsel'; s.setAttribute('aria-label', 'Video');
-    for (const v of S.approvedVideos) { const o = el('option', '', v.title || v.id); o.value = v.id; s.append(o); }
-    s.value = currentId();
-    s.onchange = () => load(s.value, configShape(s.value));
-    box.append(s);
   }
 }
 
@@ -871,6 +861,29 @@ function field(label, value, set, multi) {
   i.value = value || ''; i.oninput = () => { set(i.value); changed(); };
   l.append(i); return l;
 }
+function imageInUse(src, onRemove) {
+  const now = el('div', 'imgnow');
+  const pic = el('img'); pic.src = src; pic.alt = '';
+  const what = el('span', '', src.startsWith('data:') ? 'Uploaded image in use' : 'Image from this address in use');
+  const clear = el('button', 'lightkey', 'Remove image'); clear.type = 'button'; clear.onclick = onRemove;
+  now.append(pic, what, clear); return now;
+}
+function imageUpload(label, onLoad) {
+  const up = el('input'); up.type = 'file'; up.accept = 'image/*'; up.setAttribute('aria-label', label);
+  up.onchange = () => { const f = up.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => onLoad(r.result); r.readAsDataURL(f); };
+  return up;
+}
+function renderStartImg() {
+  const box = $('startImg'); if (!box) return; box.textContent = '';
+  const set = v => { S.startImage = v; saveSetup(); if (!curId) showStartImage(); };
+  if (S.startImage) box.append(imageInUse(S.startImage, () => { set(''); renderStartImg(); }));
+  const l = el('label'); l.append(document.createTextNode('Image address'));
+  const i = el('input'); i.type = 'url'; i.placeholder = 'https://…';
+  i.value = S.startImage && !S.startImage.startsWith('data:') ? S.startImage : '';
+  i.onchange = () => { set(i.value.trim()); renderStartImg(); };
+  l.append(i);
+  box.append(l, imageUpload('Upload a default image', v => { set(v); renderStartImg(); }));
+}
 function renderItems() {
   const box = $('items'); box.textContent = '';
   const items = S.surround.items;
@@ -887,23 +900,9 @@ function renderItems() {
     const where = el('label'); where.append(document.createTextNode('Where it goes'), reg); reg.removeAttribute('aria-label');
     d.append(h, where);
     if (it.type === 'image') {
-      const up = el('input'); up.type = 'file'; up.accept = 'image/*'; up.setAttribute('aria-label', 'Upload an image');
+      const up = imageUpload('Upload an image', v => { it.src = v; renderItems(); changed(); });
       const url = field('Image address', it.src && !it.src.startsWith('data:') ? it.src : '', v => { it.src = v; });
-      up.onchange = () => {
-        const f = up.files[0]; if (!f) return;
-        const r = new FileReader();
-        r.onload = () => { it.src = r.result; renderItems(); changed(); };
-        r.readAsDataURL(f);
-      };
-      let now = null;
-      if (it.src) {
-        now = el('div', 'imgnow');
-        const pic = el('img'); pic.src = it.src; pic.alt = '';
-        const what = el('span', '', it.src.startsWith('data:') ? 'Uploaded image in use' : 'Image from this address in use');
-        const clear = el('button', 'lightkey', 'Remove image'); clear.type = 'button';
-        clear.onclick = () => { it.src = ''; renderItems(); changed(); };
-        now.append(pic, what, clear);
-      }
+      const now = it.src ? imageInUse(it.src, () => { it.src = ''; renderItems(); changed(); }) : null;
       d.append(...(now ? [now] : []), url, up, field('Description for screen readers', it.alt, v => { it.alt = v; }), field('Opens this link (optional)', it.href, v => { it.href = v; }));
     } else if (it.type === 'link') {
       d.append(field('Link text', it.text, v => { it.text = v; }), field('Address (https://…)', it.href, v => { it.href = v; }));
@@ -916,8 +915,7 @@ function renderItems() {
 function fillSetup() {
   $(S.surround.mode === 'content' ? 'mContent' : 'mBlank').checked = true;
   $('sur').value = /^#[\da-f]{6}$/i.test(S.surround.color) ? S.surround.color : '#000000';
-  $('defVid').value = S.video ? linkFor(S.video, S.videoShape) : '';
-  $('appr').value = S.approvedVideos.map(v => linkFor(v.id, v.shape) + (v.title ? ' | ' + v.title : '')).join('\n');
+  renderStartImg();
   $('cPause').checked = !!S.coverOnPause; $('cEnd').checked = !!S.coverOnEnd;
   renderItems(); saveSetup();
 }
@@ -936,17 +934,6 @@ if (!locked) {
       const eds = $('items').querySelectorAll('.ed'); const last = eds[eds.length - 1]; last && last.querySelector('input,textarea').focus();
     };
   });
-  $('defVid').onchange = e => { const id = parseId(e.target.value); if (!id) { $('msg').textContent = 'Default video: not a YouTube link or ID.'; return; } S.video = id; S.videoShape = shapeOf(e.target.value); saveSetup(); load(id, S.videoShape); };
-  $('appr').onchange = e => {
-    const bad = [];
-    S.approvedVideos = e.target.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-      const [a, ...t] = l.split('|'); const id = parseId(a);
-      if (!id) { bad.push(a.trim()); return null; }
-      return shapeOf(a) === '9:16' ? { id, title: t.join('|').trim(), shape: '9:16' } : { id, title: t.join('|').trim() };
-    }).filter(Boolean);
-    $('msg').textContent = bad.length ? 'Skipped, not a YouTube link: ' + bad.join(', ') : '';
-    saveSetup();
-  };
   $('cPause').onchange = e => { S.coverOnPause = e.target.checked; saveSetup(); };
   $('cEnd').onchange = e => { S.coverOnEnd = e.target.checked; saveSetup(); if (!e.target.checked && state === 0) hideCover(); };
   $('copy').onclick = async () => {
@@ -958,7 +945,7 @@ if (!locked) {
       const o = JSON.parse($('json').value);
       if (!o || typeof o !== 'object') throw new Error();
       S = merge(BASE, o); S.locked = false;
-      fillSetup(); renderSurround(); load(S.video, configShape(S.video));
+      fillSetup(); renderSurround(); if (!curId) showStartImage();
       $('msg').textContent = 'Applied.';
     } catch (e) { $('msg').textContent = 'That text is not a setup. Copy one from this panel first.'; }
   };
@@ -968,8 +955,9 @@ if (!locked) {
 /* ---- Start ---- */
 if (location.protocol === 'file:') $('proto').hidden = false;
 { const q = new URLSearchParams(location.search), fromAddress = parseId(q.get('v'));
-  if (fromAddress) { V.video = fromAddress; V.aspect = q.get('shape') === 'vertical' ? '9:16' : '16:9'; }
-  const first = currentId(); if (first !== V.video) V.aspect = configShape(first); applyShape(); renderSurround(); renderPicker(); mount(first); }
+  /* A video named in the address plays; otherwise the frame opens on the default image */
+  V.video = fromAddress; V.aspect = fromAddress && q.get('shape') === 'vertical' ? '9:16' : '16:9';
+  applyShape(); renderSurround(); renderPicker(); mount(fromAddress); }
 const api = el('script'); api.src = 'https://www.youtube.com/iframe_api'; api.async = true; document.head.append(api);
 }
 </script>
