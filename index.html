@@ -42,7 +42,7 @@ body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px max(16px,3vw)}
 /* The name is printed like a maker's label on the panel, at title size, beside a glowing orange lamp */
 h1{display:flex;align-items:center;gap:.55em;margin:0;flex:1 1 auto;font:800 clamp(22px,2.6vw,30px)/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
-h1::before{content:"";flex:none;width:.42em;height:.42em;border-radius:50%;background:radial-gradient(circle at 50% 40%,#ffb08a,#ff5a1f 55%,#e2440c);box-shadow:0 0 .4em .08em rgba(255,74,28,.6)}
+h1::before{content:"";flex:none;width:.56em;height:.64em;background:var(--orange,#ff5a1f);clip-path:polygon(0 0,100% 50%,0 100%)}
 #proto{flex-basis:100%;margin:0;padding:10px 14px;border-radius:8px;background:var(--acc);color:#fff;font-size:15px}
 #proto code{background:rgba(0,0,0,.25);padding:1px 5px;border-radius:4px}
 main{flex:1;display:flex;min-height:0;padding:0 max(16px,3vw) max(16px,3vw)}
