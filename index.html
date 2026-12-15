@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AaronTube</title>
-<meta name="claude:search" content="A YouTube video player that sits inside a frame the owner controls. The video fills the space it is given, in a window or full screen, and anything around it is a plain colour or text, images and links the owner has approved. A dark player bar has a scrubber with the time, speed, captions, mute, 30-second skips and full screen.">
+<meta name="claude:search" content="A YouTube video player that sits inside a frame the owner controls. The video fills the space it is given, in a window or full screen, and anything around it is a plain colour or text, images and links the owner has approved. A light control panel styled like hardware keys has a scrubber with the time, speed, captions, mute, 30-second skips and full screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -67,9 +67,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #cover[hidden]{display:none}
 #cover .cv{display:grid;justify-items:center;gap:14px;width:min(560px,90%);color:var(--sink,#f4f4f4)}
 .seekrow{display:flex;align-items:center;gap:10px;flex:1 1 100%;width:100%}
-.seekrow input{flex:1;min-height:44px;accent-color:var(--acc);background:none!important;border:0!important;margin:0}
+.seekrow input{flex:1;min-height:44px;background:none!important;border:0!important;margin:0}
 .t{font-variant-numeric:tabular-nums;font-size:14px;opacity:.85;min-width:3.2em;text-align:center}
-#cover button{min-height:56px;padding:0 28px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:600;font-size:18px}
+#cover button{min-height:56px;padding:0 30px;border-radius:8px;border:1px solid #b9400f;background:linear-gradient(#ff7034,#f24e12);color:#fff;font:600 15px/1 Inter,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #a63a0d,0 6px 12px rgba(0,0,0,.35)}
+#cover button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 #a63a0d}
 
 .rg{overflow:auto;padding:16px;display:flex;gap:16px}
 #r-top{grid-area:top;align-items:flex-end;justify-content:center;flex-wrap:wrap}
@@ -82,27 +83,67 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 .tx p{margin:0;white-space:pre-wrap;opacity:.85}
 .lk{color:inherit;font-weight:600;text-underline-offset:3px}
 
-/* Player bar: always dark, it is the player's own chrome */
-#bar{position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#16191c;color:#eef1f3;color-scheme:dark;transition:opacity .2s}
-#bar button,#bar select,#bar input{background:#24292e;border:1px solid #3a4147;border-radius:8px;min-height:44px}
-#bar select,#bar input{padding:0 10px}
-#bar button{padding:0 14px}
-#speed{min-width:96px}
-#play{min-width:84px;background:var(--acc)!important;border-color:var(--acc)!important;color:#fff;font-weight:600}
+/* Player bar: a hardware control panel. Light chassis, chunky keys that press in,
+   small LEDs for on/off, an orange key for the one main action. Always light: it is the player's own chrome. */
+#bar{--chassis:#d6d5d1;--ink2:#2b2c2e;--print:#55575a;--led:#8a8a86;--led-on:#ff4a1c;--orange:#ff5a1f;
+  position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px 15px;
+  background:linear-gradient(#dfdedb,#cdccc7);color:var(--ink2);color-scheme:light;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(0,0,0,.08);transition:opacity .2s}
+/* Keys: dark by default */
+#bar button,#bar select{position:relative;min-height:46px;border-radius:7px;border:1px solid #111214;
+  background:linear-gradient(#3a3b3e,#27282b);color:#f2f1ed;
+  font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 #0c0d0e,0 5px 9px rgba(0,0,0,.28);
+  transition:transform .06s,box-shadow .06s}
+#bar button{padding:0 15px}
+#bar button:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #0c0d0e,0 2px 3px rgba(0,0,0,.25)}
+#bar button:disabled,#bar select:disabled{opacity:.5}
+/* Light keys */
+#bar .lt{background:linear-gradient(#f6f5f1,#e1e0db);border-color:#a9a8a2;color:var(--ink2);
+  box-shadow:inset 0 1px 0 #fff,0 3px 0 #a3a29c,0 5px 9px rgba(0,0,0,.18)}
+#bar .lt:not(:disabled):active{box-shadow:inset 0 1px 0 #fff,0 1px 0 #a3a29c,0 2px 3px rgba(0,0,0,.15)}
+/* Grey key */
+#bar .gr{background:linear-gradient(#77787b,#5d5e61);border-color:#3d3e40;color:#f6f5f1;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 #38393b,0 5px 9px rgba(0,0,0,.24)}
+#bar .gr:not(:disabled):active{box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 1px 0 #38393b,0 2px 3px rgba(0,0,0,.2)}
+/* The one orange key */
+#play{min-width:96px;background:linear-gradient(#ff7034,#f24e12)!important;border-color:#b9400f!important;color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #a63a0d,0 5px 10px rgba(180,60,10,.35)!important}
+#play:not(:disabled):active{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 #a63a0d,0 2px 3px rgba(180,60,10,.3)!important}
+#bar select{padding:0 32px 0 14px;appearance:none;-webkit-appearance:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23f2f1ed' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center/11px 8px,linear-gradient(#3a3b3e,#27282b)}
+#speed{min-width:110px}
+/* The link field: recessed into the panel */
+#bar input[type=url]{min-height:46px;padding:0 10px;border-radius:6px;border:1px solid #a3a29c;background:#f7f6f2;color:#1b1c1e;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.7)}
 #vbox{position:relative;display:flex}
 #vid{width:min(300px,56vw);padding-right:48px!important}
-#vclear{position:absolute;right:0;top:0;bottom:0;width:44px;padding:0!important;background:none!important;border:0!important;font-size:22px;line-height:1;color:#a9b2ba}
-#vclear[hidden]{display:none}
-#skips{display:flex;gap:6px;margin-left:auto}
-#toggles{display:flex;gap:6px}
-.ib{width:48px;padding:0!important;display:grid;place-items:center}
+#bar #vclear{position:absolute;right:0;top:0;bottom:0;width:44px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:22px!important;letter-spacing:0!important;line-height:1;color:#6b6c6e!important}
+#bar #vclear[hidden]{display:none}
+#skips{display:flex;gap:8px;margin-left:auto}
+#toggles{display:flex;gap:8px}
+.ib{width:50px;padding:0!important;display:grid;place-items:center}
 .ib svg{width:26px;height:26px}
-#bar .ib[aria-pressed=true]{background:#eef1f3;color:#16191c;border-color:#eef1f3}
 #skips svg{width:28px;height:28px}
-#note{flex:1 1 40px;color:#a9b2ba;font-size:14px}
-#pick{display:flex;gap:6px}
+/* On/off keys carry an LED, like the panel lamps: grey when off, glowing orange when on */
+#toggles .ib::after{content:"";position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--led);box-shadow:inset 0 1px 1px rgba(0,0,0,.35)}
+#toggles .ib[aria-pressed=true]::after{background:var(--led-on);box-shadow:0 0 6px 1px rgba(255,74,28,.75)}
+#note{flex:1 1 40px;color:var(--print);font-size:13px}
+#pick{display:flex;gap:8px}
 #pick:empty{display:none}
-#wrap.full #bar{position:absolute;left:0;right:0;bottom:0;background:rgba(14,16,18,.93)}
+/* Scrubber: a fader groove with a round cap; the played part glows orange */
+.seekrow input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background:none}
+.seekrow input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;
+  background:linear-gradient(to right,#ff5a1f var(--pct,0%),#2a2b2d var(--pct,0%));box-shadow:inset 0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.55)}
+.seekrow input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#2a2b2d;box-shadow:inset 0 2px 3px rgba(0,0,0,.55)}
+.seekrow input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:#ff5a1f}
+.seekrow input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;border:1px solid #3f4042;
+  background:radial-gradient(circle at 50% 35%,#a3a4a6,#6c6d70 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 0 #3a3b3d,0 4px 7px rgba(0,0,0,.35)}
+.seekrow input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;border:1px solid #3f4042;
+  background:radial-gradient(circle at 50% 35%,#a3a4a6,#6c6d70 70%);box-shadow:0 2px 0 #3a3b3d,0 4px 7px rgba(0,0,0,.35)}
+.seekrow input[type=range]:disabled{opacity:.55}
+#bar .t{font:600 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--print);opacity:1}
+#wrap.full #bar{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(rgba(223,222,219,.97),rgba(205,204,199,.97))}
 #wrap.full.idle #bar{opacity:0;pointer-events:none}
 #wrap.full.idle{cursor:none}
 #hot{display:none;position:absolute;left:0;right:0;bottom:0;height:20px;z-index:5}
@@ -165,9 +206,9 @@ code{overflow-wrap:anywhere}
       <select id="speed" disabled aria-label="Playback speed" title="Speed (&lt; slower, &gt; faster)"><option value="1">Normal</option></select>
       <div id="pick"></div>
       <div id="toggles"><button class="ib" id="cc" disabled aria-label="Captions" aria-pressed="false" title="Captions (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><text x="12" y="14.7" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">CC</text></svg></button><button class="ib" id="mute" disabled aria-label="Mute" aria-pressed="false" title="Mute (M)"></button></div>
-      <button id="fs" title="Full screen (F)">Full screen</button>
+      <button class="ib gr" id="fs" aria-label="Full screen" title="Full screen (F)"></button>
       <span id="note" role="status"></span>
-      <div id="skips"><button class="ib" id="back30" disabled aria-label="Back 30 seconds" title="Back 30 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">30</text></svg></button><button class="ib" id="fwd30" disabled aria-label="Forward 30 seconds" title="Forward 30 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">30</text></svg></button></div>
+      <div id="skips"><button class="ib lt" id="back30" disabled aria-label="Back 30 seconds" title="Back 30 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">30</text></svg></button><button class="ib lt" id="fwd30" disabled aria-label="Forward 30 seconds" title="Forward 30 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">30</text></svg></button></div>
     </div>
   </div>
 </main>
@@ -394,10 +435,13 @@ const SEEKS = [['seek', 'tcur', 'tdur'], ['cseek', 'ccur', 'cdur']].map(([r, c, 
 function showTime(k, t, d) {
   k.c.textContent = fmt(t);
   k.d.textContent = d > 0 ? fmt(d) : 'Live';
+  k.r.style.setProperty('--pct', d > 0 ? Math.min(100, t / d * 100) + '%' : '0%');
   k.r.setAttribute('aria-valuetext', fmt(t) + (d > 0 ? ' of ' + fmt(d) : ''));
 }
 function resetSeek() { for (const k of SEEKS) { k.drag = false; k.r.disabled = true; k.r.max = 0; k.r.value = 0; showTime(k, 0, 0); k.d.textContent = '0:00'; } }
 /* ---- Mute and captions ---- */
+const ICON_FS_ENTER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>';
+const ICON_FS_EXIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg>';
 const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const ICON_MUTED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6"/><path d="m22 9-6 6"/></svg>';
 function showMute(m) {
@@ -559,7 +603,7 @@ function wake() {
 function syncFull() {
   const on = inFull();
   wrap.classList.toggle('full', on);
-  $('fs').textContent = on ? 'Exit full screen' : 'Full screen';
+  $('fs').innerHTML = on ? ICON_FS_EXIT : ICON_FS_ENTER; $('fs').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); $('fs').title = (on ? 'Exit full screen' : 'Full screen') + ' (F)';
   wake();
 }
 function setMax(on) { wrap.classList.toggle('max', on); syncFull(); }
@@ -572,6 +616,7 @@ async function toggleFull() {
   syncFull();
 }
 $('fs').onclick = toggleFull;
+$('fs').innerHTML = ICON_FS_ENTER;
 document.addEventListener('fullscreenchange', syncFull);
 document.addEventListener('webkitfullscreenchange', syncFull);
 wrap.addEventListener('pointermove', wake);
