@@ -391,12 +391,15 @@ function skip(by) {
 }
 function showCover(label) { $('coverBtn').textContent = label; cover.hidden = false; }
 function hideCover() { clearTimeout(coverT); cover.hidden = true; }
+/* A pause from the dimmed key in full screen is quiet: no Resume screen until the video plays again */
+let quietPause = false;
 function onState(s) {
   state = s; setPlayBtn();
+  if (s === 1 || s === 0) quietPause = false;
   if (s === 1 && !speedApplied) { speedApplied = true; applySpeed(V.speed); }
   if (s === 1 && !ccSynced) { ccSynced = true; if (V.cc) applyCc(true); } clearTimeout(coverT);
   if (s === 0 && S.coverOnEnd) showCover('Play again');
-  else if (s === 2 && S.coverOnPause) coverT = setTimeout(() => { if (state === 2) showCover('Resume'); }, 350);
+  else if (s === 2 && S.coverOnPause && !quietPause) coverT = setTimeout(() => { if (state === 2) showCover('Resume'); }, 350);
   else if (s === 3 && !cover.hidden) { /* a seek from the paused screen: stay covered */ }
   else hideCover();
 }
@@ -550,7 +553,7 @@ function togglePlay() {
   if (!player) return;
   if (state === 1 || state === 3) player.pauseVideo(); else player.playVideo();
 }
-$('play').onclick = togglePlay;
+$('play').onclick = () => { if (wrap.classList.contains('idle') && (state === 1 || state === 3)) quietPause = true; togglePlay(); };
 $('back30').onclick = () => skip(-30);
 $('fwd30').onclick = () => skip(30);
 $('coverBtn').onclick = () => { if (!player) return; if (state === 0) player.seekTo(0, true); player.playVideo(); hideCover(); };
