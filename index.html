@@ -67,7 +67,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
    It sits over the surround colour, so it takes on whatever colour the owner chose. */
 #cell{position:relative;background:linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,.06));
   box-shadow:inset 0 0 60px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.5)}
-canvas.grille{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+canvas.grille{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.6}   /* holes visible but quiet */
 #frame{position:relative;z-index:1;width:min(100cqw,calc(100cqh * var(--ar,1.7778)));aspect-ratio:var(--ar,1.7778);background:#000}
 .rg:empty{display:none}
 #r-left,#r-right{width:max-content;max-width:min(392px,30vw)}
