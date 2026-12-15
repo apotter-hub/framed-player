@@ -177,7 +177,7 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 /* Console doors: two walnut sliding doors cover the picture and the grille beside it while a video loads, then slide apart */
 #doors{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
 #doors.gone{visibility:hidden}
-.door{position:absolute;top:0;bottom:0;width:50.4%;transition:transform 1.15s cubic-bezier(.65,0,.25,1)}
+.door{position:absolute;top:0;bottom:0;width:50.4%;transition:transform 2s cubic-bezier(.6,0,.3,1)}
 .door.l{left:0}
 .door.r{right:0;box-shadow:-3px 0 6px rgba(0,0,0,.35)}
 .door canvas{display:block;width:100%;height:100%}
@@ -720,7 +720,7 @@ function openDoors() {
   const d = $('doors'); if (d.classList.contains('open')) return;
   const wait = Math.max(0, 700 - (Date.now() - doorsAt));   // let the closed console be seen for a moment
   clearTimeout(doorsT);
-  doorsT = setTimeout(() => { d.classList.add('open'); doorsGoneT = setTimeout(() => d.classList.add('gone'), 1300); }, wait);
+  doorsT = setTimeout(() => { d.classList.add('open'); doorsGoneT = setTimeout(() => d.classList.add('gone'), 2150); }, wait);
 }
 let grilleQ = 0;
 const queueGrilles = () => { cancelAnimationFrame(grilleQ); grilleQ = requestAnimationFrame(() => { drawGrilles(); drawDoors(); }); };
