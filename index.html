@@ -195,6 +195,8 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
   text-shadow:0 1px 2px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);cursor:pointer}
 #pastelink:active{transform:translateY(1px);background:rgba(0,0,0,.5)}
 #pastelink[hidden]{display:none}
+/* With no video loaded it sits in the middle of the frame; once a video is there it moves to the corner, clear of YouTube's own play button and the Resume key */
+#frame.empty #pastelink{inset:0;margin:auto;width:max-content;height:max-content}
 #strip{position:absolute;left:0;right:0;bottom:0;height:clamp(96px,26%,220px);display:flex;align-items:center;justify-content:center;
   background:linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,.06)),var(--sur,#000);
   box-shadow:0 -1px 0 rgba(255,255,255,.18),0 -6px 14px rgba(0,0,0,.45)}
@@ -626,7 +628,7 @@ function attach(f) {
 function mount(id) {
   quietPause = false; $('strip').hidden = true;
   slot.textContent = ''; player = null; state = -1; speedApplied = false; ccSynced = false; hideCover(); setPlayBtn(); $('speed').disabled = true; resetSeek();
-  document.title = 'AaronTube'; setAddress(id); curId = id || null; closeDoors();
+  document.title = 'AaronTube'; setAddress(id); curId = id || null; closeDoors(); frame.classList.toggle('empty', !curId);
   if (!id) { showStartImage(); openDoors(); return; }
   const p = new URLSearchParams({ enablejsapi: '1', fs: '0', rel: '0', playsinline: '1', iv_load_policy: '3', modestbranding: '1' });
   if (V.cc) p.set('cc_load_policy', '1');
