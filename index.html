@@ -212,14 +212,16 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 .sh{position:sticky;top:0;display:flex;align-items:center;gap:16px;margin:0 -24px;padding:24px 24px 16px;z-index:1;
   background:#dbdad6;box-shadow:0 1px 0 #b3b2ac,0 2px 0 rgba(255,255,255,.6)}
 .sh h2{flex:1;margin:0;font:700 17px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
-fieldset{border:0;margin:0;padding:32px 0 0;min-width:0;display:grid;gap:16px}
+/* Sections are plain blocks with a printed heading (not fieldset and legend, which Safari lays out its own way) */
+.grp{padding:32px 0 0;min-width:0;display:grid;gap:16px}
+.sh+.grp{padding-top:24px}
 /* Section names are printed on the panel, with a rule running off to the side */
-legend{float:left;width:100%;display:flex;align-items:center;gap:16px;padding:0;margin-bottom:8px;
+.lg{display:flex;align-items:center;gap:16px;margin:0;
   font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--print)}
-legend::after{content:"";flex:1;height:1px;background:#a9a8a2;box-shadow:0 1px 0 rgba(255,255,255,.6)}
-fieldset label{display:grid;gap:8px;font-size:15px;line-height:1.3}
-fieldset label.ck{display:flex;align-items:center;gap:16px;min-height:40px}
-fieldset label.ck+label.ck{margin-top:-8px}   /* a group of choices sits 8 apart */
+.lg::after{content:"";flex:1;height:1px;background:#a9a8a2;box-shadow:0 1px 0 rgba(255,255,255,.6)}
+.grp label{display:grid;gap:8px;font-size:15px;line-height:1.3}
+.grp label.ck{display:flex;align-items:center;gap:16px;min-height:40px}
+.grp label.ck+label.ck{margin-top:-8px}   /* a group of choices sits 8 apart */
 /* Radios and checkboxes are panel lamps: grey when off, glowing orange when on */
 #setup .ck input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0;border-radius:50%;cursor:pointer;
   border:1px solid #6b6c6e;background:radial-gradient(circle at 50% 40%,#9a9a96,#6e6e6b);
@@ -318,39 +320,39 @@ code{overflow-wrap:anywhere}
 <aside id="setup" hidden aria-label="Set up">
   <div class="sh"><h2>Set up</h2><button id="closeSetup">Done</button></div>
 
-  <fieldset>
-    <legend>Around the video</legend>
+  <section class="grp" aria-labelledby="lg1">
+    <h3 class="lg" id="lg1">Around the video</h3>
     <label class="ck"><input type="radio" name="mode" value="blank" id="mBlank"> Blank</label>
     <label class="ck"><input type="radio" name="mode" value="content" id="mContent"> Approved content</label>
     <div class="row"><input type="color" id="sur" aria-label="Surround colour"><span class="hint">Surround colour, also used to cover the video</span></div>
-  </fieldset>
+  </section>
 
-  <fieldset>
-    <legend>Approved content</legend>
+  <section class="grp" aria-labelledby="lg2">
+    <h3 class="lg" id="lg2">Approved content</h3>
     <div id="items"></div>
     <div class="row"><button data-add="text">Add text</button><button data-add="image">Add image</button><button data-add="link">Add link</button></div>
-  </fieldset>
+  </section>
 
-  <fieldset>
-    <legend>Videos</legend>
+  <section class="grp" aria-labelledby="lg3">
+    <h3 class="lg" id="lg3">Videos</h3>
     <label>Default video<input id="defVid" placeholder="YouTube link or ID"></label>
     <label>Approved videos<textarea id="appr" rows="4" placeholder="One per line: link or ID | title"></textarea></label>
     <p class="hint">When locked, viewers choose only from this list. With no list, they get the default video only.</p>
-  </fieldset>
+  </section>
 
-  <fieldset>
-    <legend>YouTube's own screens</legend>
+  <section class="grp" aria-labelledby="lg4">
+    <h3 class="lg" id="lg4">YouTube's own screens</h3>
     <label class="ck"><input type="checkbox" id="cPause"> Cover the video when paused</label>
     <label class="ck"><input type="checkbox" id="cEnd"> Cover the video when it ends</label>
     <p class="hint">YouTube shows suggested videos on pause and at the end. A cover hides them behind your surround colour. The cover has its own Resume key and scrubber.</p>
-  </fieldset>
+  </section>
 
-  <fieldset>
-    <legend>Save and lock</legend>
+  <section class="grp" aria-labelledby="lg5">
+    <h3 class="lg" id="lg5">Save and lock</h3>
     <p class="hint">Your setup is kept in this browser. To ship it, Copy, paste it over <code>FP_CONFIG</code> at the top of this file, and set <code>locked: true</code>.</p>
     <textarea id="json" rows="7" spellcheck="false" aria-label="Setup as text"></textarea>
     <div class="row"><button id="copy">Copy</button><button id="applyJson">Apply pasted setup</button><span id="msg" role="status"></span></div>
-  </fieldset>
+  </section>
 </aside>
 
 <script>
