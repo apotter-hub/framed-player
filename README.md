@@ -23,4 +23,6 @@ YouTube will not play on a page opened straight from a file, so serve it from a 
 
 Each video has its own address (`?v=` and the video ID, plus `&shape=vertical` for a Short), so it can be bookmarked or shared. In Safari, its Share button, then Add to Favorites or Add Bookmark, saves the video you are watching. When locked, an address naming a video outside the approved list opens the first approved video instead.
 
+While the video is not playing, a **Paste link** key sits in its top-left corner. Copy a link in YouTube (Share, then Copy Link), tap the key, then tap Paste in Safari's bubble, and the video loads and plays. It is hidden while a video plays, and when the player is locked.
+
 Once locked, viewers get no Set up button. They can scrub through the video, skip 30 seconds back or forward, change the speed and go full screen, and choose only from your approved videos. The lock hides controls; it does not stop anyone from reading the page's source.

@@ -175,6 +175,12 @@ img.it,.it img{display:block;max-width:100%;max-height:60vh;border-radius:6px}
 #tap{display:none;position:absolute;inset:0}
 #wrap.full.idle #tap{display:block}
 /* A quiet pause covers the bottom of the picture with a strip of speaker grille, where YouTube puts its "More videos" box */
+/* Paste link: a ghost key in the top-left corner of the video, shown only while the video is not playing */
+#pastelink{position:absolute;top:14px;left:14px;min-height:40px;padding:0 16px;border-radius:8px;border:1.5px solid rgba(255,255,255,.9);
+  background:rgba(0,0,0,.35);color:#fff;font:600 12px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;
+  text-shadow:0 1px 2px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);cursor:pointer}
+#pastelink:active{transform:translateY(1px);background:rgba(0,0,0,.5)}
+#pastelink[hidden]{display:none}
 #strip{position:absolute;left:0;right:0;bottom:0;height:clamp(96px,26%,220px);display:flex;align-items:center;justify-content:center;
   background:
     radial-gradient(circle at 50% 45%,#050506 0 2.1px,rgba(255,255,255,.16) 2.6px,transparent 3.1px) 0 0/12px 12px,
@@ -262,6 +268,7 @@ code{overflow-wrap:anywhere}
         <div id="tap"></div>
         <div id="strip" hidden aria-hidden="true"><span>Paused</span></div>
         <div id="cover" hidden><div class="cv"><button id="coverBtn">Resume</button><div class="seekrow"><span class="t" id="ccur">0:00</span><input type="range" id="cseek" min="0" max="0" step="0.1" value="0" disabled aria-label="Position"><span class="t" id="cdur">0:00</span></div></div></div>
+        <button id="pastelink" type="button" hidden title="Paste a copied YouTube link and play it">Paste link</button>
       </div>
       </div>
       <section class="rg" id="r-right" aria-label="Right of the video"></section>
@@ -439,6 +446,18 @@ function setPlayBtn() {
   b.disabled = !player;
   b.textContent = state === 1 || state === 3 ? 'Pause' : 'Play';
   $('back30').disabled = $('fwd30').disabled = $('mute').disabled = $('cc').disabled = !player;
+  syncPasteLink();
+}
+/* ---- Paste link: copy a link in YouTube (Share, Copy Link), then tap this over the video. Safari asks first with its own Paste bubble. ---- */
+const canReadClipboard = !!(navigator.clipboard && typeof navigator.clipboard.readText === 'function');
+let playWhenReady = false, pasteMsgT;
+function syncPasteLink() {
+  const b = $('pastelink'); if (!b) return;
+  b.hidden = locked || !canReadClipboard || playWhenReady || state === 1 || state === 3;
+}
+function pasteLinkSays(t) {
+  const b = $('pastelink'); b.textContent = t; clearTimeout(pasteMsgT);
+  pasteMsgT = setTimeout(() => { b.textContent = 'Paste link'; }, 2500);
 }
 function skip(by) {
   if (!player) return;
@@ -455,6 +474,7 @@ let quietPause = false;
 function onState(s) {
   state = s; setPlayBtn();
   if (s === 1 || s === 0) quietPause = false;
+  if (s === 1 || s === 0 || s === 2) playWhenReady = false;
   $('strip').hidden = !(quietPause && (s === 2 || s === 3));
   if (s === 1 && !speedApplied) { speedApplied = true; applySpeed(V.speed); }
   if (s === 1 && !ccSynced) { ccSynced = true; if (V.cc) applyCc(true); } clearTimeout(coverT);
@@ -579,7 +599,7 @@ for (const k of SEEKS) {
 setInterval(tick, 250);
 function attach(f) {
   try {
-    player = new YT.Player(f, { host: 'https://www.youtube-nocookie.com', events: { onReady: () => { clearTimeout(readyT); state = 5; setPlayBtn(); fillSpeeds(); if (V.muted) { try { player.mute(); } catch (e) {} } showMute(V.muted); if ($('note').textContent === NO_LINK) $('note').textContent = ''; try { const t = (player.getVideoData() || {}).title; if (t) document.title = t + ' · AaronTube'; } catch (e) {} }, onStateChange: e => onState(e.data), onPlaybackRateChange: e => showSpeed(e.data) } });
+    player = new YT.Player(f, { host: 'https://www.youtube-nocookie.com', events: { onReady: () => { clearTimeout(readyT); state = 5; if (playWhenReady) { try { player.playVideo(); } catch (e) {} setTimeout(() => { playWhenReady = false; syncPasteLink(); }, 4000); } setPlayBtn(); fillSpeeds(); if (V.muted) { try { player.mute(); } catch (e) {} } showMute(V.muted); if ($('note').textContent === NO_LINK) $('note').textContent = ''; try { const t = (player.getVideoData() || {}).title; if (t) document.title = t + ' · AaronTube'; } catch (e) {} }, onStateChange: e => onState(e.data), onPlaybackRateChange: e => showSpeed(e.data) } });
   } catch (e) { player = null; }
 }
 function mount(id) {
@@ -589,6 +609,7 @@ function mount(id) {
   if (!id) { slot.textContent = 'No video chosen.'; return; }
   const p = new URLSearchParams({ enablejsapi: '1', fs: '0', rel: '0', playsinline: '1', iv_load_policy: '3', modestbranding: '1' });
   if (V.cc) p.set('cc_load_policy', '1');
+  if (playWhenReady) p.set('autoplay', '1');
   if (/^https?:$/.test(location.protocol)) p.set('origin', location.origin);
   const f = el('iframe');
   f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?' + p;
@@ -598,7 +619,7 @@ function mount(id) {
   slot.append(f);
   if (apiReady) attach(f);
   clearTimeout(readyT);
-  readyT = setTimeout(() => { if (state === -1) { clearTimeout(noteT); $('note').textContent = NO_LINK; } }, 10000);
+  readyT = setTimeout(() => { if (state === -1) { playWhenReady = false; syncPasteLink(); clearTimeout(noteT); $('note').textContent = NO_LINK; } }, 10000);
   if (!locked) { const vi = $('vid'); if (vi && document.activeElement !== vi) { vi.value = linkFor(id, V.aspect); if ($('vclear')) $('vclear').hidden = false; } }
 }
 /* ---- Each video has its own AaronTube address: ?v=ID (and &shape=vertical for Shorts) ---- */
@@ -609,6 +630,15 @@ function setAddress(id) {
     history.replaceState(null, '', location.pathname + (id ? '?' + q : '') + location.hash);
   } catch (e) {}
 }
+$('pastelink').onclick = async () => {
+  let text = '';
+  try { text = (await navigator.clipboard.readText() || '').trim(); }
+  catch (e) { pasteLinkSays('Paste was not allowed'); return; }
+  if (!text) { pasteLinkSays('Nothing copied'); return; }
+  const id = parseId(text);
+  if (!id) { pasteLinkSays('Not a YouTube link'); return; }
+  playWhenReady = true; load(id, shapeOf(text));
+};
 function load(id, shape) { V.video = id; V.aspect = shape === '9:16' ? '9:16' : '16:9'; applyShape(); mount(id); }
 function togglePlay() {
   if (!player) return;
@@ -678,7 +708,7 @@ $('fs').innerHTML = ICON_FS_ENTER;
 document.addEventListener('fullscreenchange', syncFull);
 document.addEventListener('webkitfullscreenchange', syncFull);
 /* While the panel is hidden, the dimmed Play/Pause and skip keys work on their own without bringing it back */
-const wakeFrom = e => { if (wrap.classList.contains('idle') && e.target.closest && e.target.closest('#play,#skips,#mute')) return; wake(); };
+const wakeFrom = e => { if (wrap.classList.contains('idle') && e.target.closest && e.target.closest('#play,#skips,#mute,#pastelink')) return; wake(); };
 wrap.addEventListener('pointermove', wakeFrom);
 wrap.addEventListener('pointerdown', wakeFrom);
 $('hot').addEventListener('pointerenter', wake);
