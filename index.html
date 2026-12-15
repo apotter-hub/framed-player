@@ -641,19 +641,7 @@ function renderPicker() {
     i.onkeydown = e => { if (e.key === 'Enter') go(); };
     x.onclick = () => { i.value = ''; sync(); i.focus(); };
     b.onclick = go;
-    // Paste: read the copied link and load it. Safari first asks the viewer to confirm with its own "Paste" bubble.
-    const pb = el('button', '', 'Paste'); pb.id = 'vpaste'; pb.type = 'button'; pb.title = 'Paste a copied YouTube link and load it';
-    pb.hidden = !(navigator.clipboard && typeof navigator.clipboard.readText === 'function');
-    pb.onclick = async () => {
-      let text = '';
-      try { text = (await navigator.clipboard.readText() || '').trim(); }
-      catch (e) { i.focus(); note('This browser did not allow reading the clipboard. Tap and hold the box, then choose Paste.'); return; }
-      if (!text) { note('Nothing is copied yet. Copy a YouTube link first.'); return; }
-      const id = parseId(text);
-      if (!id) { note('What is copied is not a YouTube link.'); return; }
-      i.value = text; sync(); go();
-    };
-    wrapBox.append(i, x); box.append(wrapBox, pb, b);
+    wrapBox.append(i, x); box.append(wrapBox, b);
     setTimeout(sync, 0);
   } else if (S.approvedVideos.length > 1) {
     const s = el('select'); s.id = 'vsel'; s.setAttribute('aria-label', 'Video');
