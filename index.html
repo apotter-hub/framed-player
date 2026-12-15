@@ -40,7 +40,9 @@ window.FP_CONFIG = {
 html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px max(16px,3vw)}
-h1{font:600 clamp(24px,3vw,34px)/1.05 "Inter Tight",Inter,sans-serif;margin:0;flex:1 1 auto}
+/* The name is printed like a maker's label on the panel, at title size, beside a glowing orange lamp */
+h1{display:flex;align-items:center;gap:.55em;margin:0;flex:1 1 auto;font:800 clamp(22px,2.6vw,30px)/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+h1::before{content:"";flex:none;width:.42em;height:.42em;border-radius:50%;background:radial-gradient(circle at 50% 40%,#ffb08a,#ff5a1f 55%,#e2440c);box-shadow:0 0 .4em .08em rgba(255,74,28,.6)}
 #proto{flex-basis:100%;margin:0;padding:10px 14px;border-radius:8px;background:var(--acc);color:#fff;font-size:15px}
 #proto code{background:rgba(0,0,0,.25);padding:1px 5px;border-radius:4px}
 main{flex:1;display:flex;min-height:0;padding:0 max(16px,3vw) max(16px,3vw)}
@@ -48,7 +50,9 @@ button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#openSetup{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* Set up is a light key, the same family as the panel keys */
+#openSetup{min-height:46px;padding:0 16px;border-radius:7px;border:1px solid #a9a8a2;background:linear-gradient(#f6f5f1,#e1e0db);color:#2b2c2e;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;box-shadow:inset 0 1px 0 #fff,0 3px 0 #a3a29c,0 5px 9px rgba(0,0,0,.18);transition:transform .06s,box-shadow .06s}
+#openSetup:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #a3a29c,0 2px 3px rgba(0,0,0,.15)}
 
 /* The wrapper you control */
 #wrap{flex:1;display:flex;flex-direction:column;position:relative;min-height:340px;border-radius:12px;overflow:hidden;background:#0e1012}
@@ -58,6 +62,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   grid-template-areas:"top top top" "left video right" "bottom bottom bottom";
   grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto}
 #cell{grid-area:video;min-height:0;display:grid;place-items:center;container-type:size}
+/* The empty space beside the video is a speaker grille: staggered holes punched in a dark plate.
+   It sits over the surround colour, so it takes on whatever colour the owner chose. */
+#cell{background:
+  radial-gradient(circle at 50% 45%,#050506 0 2.1px,rgba(255,255,255,.16) 2.6px,transparent 3.1px) 0 0/12px 12px,
+  radial-gradient(circle at 50% 45%,#050506 0 2.1px,rgba(255,255,255,.16) 2.6px,transparent 3.1px) 6px 6px/12px 12px,
+  linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,.06));
+  box-shadow:inset 0 0 60px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.5)}
 #frame{position:relative;width:min(100cqw,calc(100cqh * var(--ar,1.7778)));aspect-ratio:var(--ar,1.7778);background:#000}
 .rg:empty{display:none}
 #r-left,#r-right{width:max-content;max-width:min(392px,30vw)}
