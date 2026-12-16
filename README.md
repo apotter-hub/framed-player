@@ -25,6 +25,8 @@ Each video has its own address (`?v=` and the video ID, plus `&shape=vertical` f
 
 Opened without a video in its address, the page shows the default image, or a blank frame if there is none.
 
+The **Queue** key (beside the link box) opens a list of up to five videos, kept only in this browser. Add the video that is open, or copy a link in YouTube and press Paste link to add it without stopping what is playing. Tap a video in the list to play it; when a queued video ends, the next one in the list starts. The × beside each one takes it off the list.
+
 While the video is not playing, a **Paste link** key sits in its top-left corner. Copy a link in YouTube (Share, then Copy Link), tap the key, then tap Paste in Safari's bubble, and the video loads and plays. It is hidden while a video plays.
 
 While a video loads, two walnut sliding doors cover the picture and the grille beside it; they slide apart once YouTube is ready, and after four seconds at most. The grain is drawn in code.
